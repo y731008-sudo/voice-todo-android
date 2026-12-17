@@ -1,0 +1,8 @@
+{
+  "appId": "tw.vicky.voicetodo",
+  "appName": "語音待辦",
+  "webDir": "www",
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_stat_notify", "iconColor": "#E8412C" }
+  }
+}

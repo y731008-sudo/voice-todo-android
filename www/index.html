@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>語音待辦</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16110f);--ink:light-dark(#1c1412,#f6eeea);--soft:light-dark(#6d605b,#b9aba5);--line:light-dark(#efe5e1,#2e2522);--card:light-dark(#fff7f4,#221a17);--red:#e8412c;--red2:light-dark(#c6301d,#ff6a54);--sun:#ffc93c;--calm:light-dark(#2f7d6b,#5cc3a8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+header{background:var(--red);color:#fff;padding:calc(20px + env(safe-area-inset-top)) 18px 22px}
+.wrap{max-width:720px;margin:0 auto}
+.date{font-size:15px;opacity:.9;margin:0}
+h1{font-size:clamp(30px,8vw,44px);line-height:1.08;margin:4px 0 10px;font-weight:900}
+.sum{font-size:17px;margin:0 0 14px;max-width:34em}
+.hrow{display:flex;gap:10px;flex-wrap:wrap}
+.pill{border:0;border-radius:999px;padding:10px 16px;min-height:44px;background:#fff;color:#b4210f;font-weight:700}
+.pill.ghost{background:rgba(255,255,255,.16);color:#fff}
+nav{display:flex;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+nav button{flex:1;border:0;background:none;padding:12px;min-height:48px;font-weight:700;color:var(--soft);border-bottom:3px solid transparent}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--red)}
+main{padding:8px 16px 190px}
+h2{font-size:19px;margin:22px 0 8px;display:flex;align-items:baseline;gap:8px}
+h2 small{font-size:14px;color:var(--soft);font-weight:500}
+.card{background:var(--card);border-radius:16px;padding:12px 12px 10px 14px;margin:0 0 10px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:start}
+.card.done{opacity:.55}.card.done .t{text-decoration:line-through}
+.chk{width:30px;height:30px;border-radius:50%;border:2.5px solid var(--soft);background:none;margin-top:2px;padding:0;display:grid;place-items:center}
+.card.done .chk{background:var(--calm);border-color:var(--calm);color:#fff}
+.t{font-size:17px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;color:var(--soft);margin-top:2px}
+.tag{border-radius:999px;padding:1px 9px;font-weight:700;font-size:13px}
+.u3{background:var(--red);color:#fff}.u2{background:var(--sun);color:#3a2a00}.u1{background:var(--line);color:var(--soft)}
+.late{color:var(--red2);font-weight:700}
+.acts{grid-column:2;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.acts button,.acts a{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:6px 11px;min-height:38px;font-size:14px;text-decoration:none;color:var(--ink);display:inline-flex;align-items:center}
+.empty{color:var(--soft);padding:6px 2px 4px;margin:0}
+.dock{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(transparent,var(--bg) 28%);padding:26px 16px calc(16px + env(safe-area-inset-bottom));z-index:10}
+.dock .wrap{display:flex;flex-direction:column;align-items:center;gap:10px}
+.live{min-height:24px;text-align:center;font-size:16px;color:var(--soft);max-width:100%;overflow-wrap:anywhere}
+.mic{width:84px;height:84px;border-radius:50%;border:0;background:var(--red);color:#fff;box-shadow:0 6px 20px rgba(232,65,44,.4);display:grid;place-items:center;touch-action:none;-webkit-user-select:none;user-select:none}
+.mic svg{width:38px;height:38px}
+.mic.on{background:#b4210f;animation:pulse 1.2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(232,65,44,.55)}100%{box-shadow:0 0 0 26px rgba(232,65,44,0)}}
+@media(prefers-reduced-motion:reduce){.mic.on{animation:none}}
+.type{display:flex;gap:8px;width:100%}
+.type input{flex:1;font-size:16px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);min-height:44px}
+.type button{border:0;border-radius:12px;background:var(--ink);color:var(--bg);padding:0 16px;font-weight:700;min-height:44px}
+.hint{font-size:13px;color:var(--soft);margin:0}
+.chat{display:flex;flex-direction:column;gap:10px;padding-top:14px}
+.b{max-width:85%;padding:10px 14px;border-radius:18px;font-size:16px;overflow-wrap:anywhere;white-space:pre-line}
+.b.me{align-self:flex-end;background:var(--red);color:#fff;border-bottom-right-radius:6px}
+.b.ai{align-self:flex-start;background:var(--card);border-bottom-left-radius:6px}
+.alarm{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:30;padding:16px}
+.alarm.show{display:flex}
+.box{background:var(--bg);border-radius:20px;padding:20px;width:min(440px,100%);max-height:90vh;overflow:auto}
+.box h3{margin:0 0 6px;font-size:22px}
+.box label{display:block;font-size:14px;color:var(--soft);margin:12px 0 4px}
+.box input,.box select{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);min-height:44px}
+.seg{display:flex;gap:6px}.seg button{flex:1;border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.brow{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.brow button{flex:1;min-height:46px;border-radius:12px;border:0;font-weight:700;background:var(--line)}
+.brow .go{background:var(--red);color:#fff}
+.ring{font-size:15px;color:var(--soft);margin:0 0 4px}
+.toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:40;display:none;max-width:90%}
+.note{font-size:13px;color:var(--soft);margin:24px 0 0}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <p class="date" id="date"></p>
+  <h1 id="head">今天要做的事</h1>
+  <p class="sum" id="sum">點一下下面的麥克風，說出你要做的事。</p>
+  <div class="hrow">
+    <button class="pill" id="readBtn">🔊 唸給我聽</button>
+    <select class="pill ghost" id="rateSel" aria-label="朗讀語速"><option value="0.8">慢</option><option value="1" selected>正常</option><option value="1.25">快</option></select>
+    <button class="pill ghost" id="notiBtn">開啟提醒</button>
+    <button class="pill ghost" id="bakBtn">備份</button>
+  </div>
+</div></header>
+<nav class="wrap" role="tablist">
+  <button role="tab" id="tabList" aria-selected="true">待辦清單</button>
+  <button role="tab" id="tabChat" aria-selected="false">對話</button>
+</nav>
+<main class="wrap">
+  <section id="viewList"></section>
+  <section id="viewChat" class="chat" hidden></section>
+  <p class="note" id="store">資料存在這支手機上。</p>
+</main>
+<div class="dock"><div class="wrap">
+  <div class="live" id="live" aria-live="polite"></div>
+  <button class="mic" id="mic" aria-label="點一下說話">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
+  </button>
+  <form class="type" id="typeForm">
+    <input id="typeIn" placeholder="或打字：明天下午三點回客戶信，很急" autocomplete="off">
+    <button>送出</button>
+  </form>
+</div></div>
+
+<div class="alarm" id="alarm"><div class="box">
+  <p class="ring">⏰ 提醒時間到了</p>
+  <h3 id="alarmT"></h3>
+  <p class="ring" id="alarmM"></p>
+  <div class="brow">
+    <button class="go" id="aDone">完成了</button>
+    <button id="a10">10 分鐘後</button>
+    <button id="a60">1 小時後</button>
+    <button id="aTmr">明天</button>
+  </div>
+</div></div>
+
+<div class="alarm" id="edit"><form class="box" id="editForm">
+  <h3>修改待辦</h3>
+  <label for="eText">事項</label><input id="eText" required>
+  <label for="eDate">日期</label><input id="eDate" type="date">
+  <label for="eTime">時間（不填就是整天）</label><input id="eTime" type="time">
+  <label>緊急程度</label>
+  <div class="seg" id="eUrg"><button type="button" data-u="3">很急</button><button type="button" data-u="2">一般</button><button type="button" data-u="1">不急</button></div>
+  <div class="brow"><button type="button" id="eDel">刪除</button><button type="button" id="eCancel">取消</button><button class="go">儲存</button></div>
+</form></div>
+<div class="alarm" id="bak"><div class="box">
+  <h3>備份與還原</h3>
+  <p class="ring">待辦只存在這支手機。換手機或重裝前，先按「複製備份」，把文字貼到 LINE 記事本或備忘錄保存。要還原時，把那段文字貼回下面，再按「還原」。</p>
+  <textarea id="bakTxt" rows="6" style="width:100%;font-size:14px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);margin-top:8px"></textarea>
+  <div class="brow"><button id="bakCopy" class="go">複製備份</button><button id="bakLoad">還原</button><button id="bakClose">關閉</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+<script src="native.js"></script>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const WK=['日','一','二','三','四','五','六'];
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const startOf=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const parseYmd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+
+let tasks=[],chat=[],audio=null;
+const N8=window.Native||{};const LN=N8.isNative?N8.LocalNotifications:null,SR=N8.isNative?N8.SpeechRecognition:null,TTS=N8.isNative?N8.TextToSpeech:null;
+const LS='voiceTodo.v1';
+const SEED=[{id:'tmxrg1xqpaf41',text:'查福隆的320近綠色訂單',date:'2026-12-18',time:null,urg:2,done:false,created:1797504978193,updated:1797504978193,fired:false,snooze:null}];
+try{const c=JSON.parse(localStorage.getItem(LS)||'null');if(c){tasks=c.tasks||[];chat=c.chat||[]}else{tasks=SEED.slice()}}catch(e){}
+const cache=()=>{try{localStorage.setItem(LS,JSON.stringify({tasks,chat:chat.slice(-60)}))}catch(e){};plan()};
+
+/* ---------- time helpers ---------- */
+const dueAt=t=>t.date?(t.time?new Date(t.date+'T'+t.time):parseYmd(t.date)):null;
+const effAt=t=>t.snooze?new Date(t.snooze):dueAt(t);
+function label(t){
+  if(!t.date)return '沒有期限';
+  const d=parseYmd(t.date),today=startOf(new Date()),diff=Math.round((d-today)/864e5);
+  let s=diff===0?'今天':diff===1?'明天':diff===2?'後天':diff===-1?'昨天':(d.getMonth()+1)+'/'+d.getDate()+'（'+WK[d.getDay()]+'）';
+  if(t.time){const[h,m]=t.time.split(':').map(Number);s+=' '+(h<12?'上午':'下午')+' '+(h%12||12)+(m?':'+pad(m):' 點')}
+  return s;
+}
+function isLate(t){const d=dueAt(t);if(!d||t.done)return false;return t.time?d<new Date():d<startOf(new Date())}
+function group(t){
+  const d=dueAt(t),today=startOf(new Date());
+  if(!d)return t.urg===3?0:2;
+  const diff=Math.floor((startOf(d)-today)/864e5);
+  return diff<=0?0:diff<7?1:2;
+}
+function score(t){
+  const d=dueAt(t);const hrs=d?(d-Date.now())/36e5:24*14;
+  return (isLate(t)?-1e6:0)+hrs-(t.urg-2)*20;
+}
+const sorted=()=>tasks.filter(t=>!t.done).sort((a,b)=>score(a)-score(b));
+
+/* ---------- local Chinese parser ---------- */
+const CN={零:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10};
+function cnum(s){if(/^\d+$/.test(s))return+s;if(s.includes('十')){const[a,b]=s.split('十');return(a?CN[a]:1)*10+(b?CN[b]:0)}return CN[s]??NaN}
+const N='[0-9零一二兩三四五六七八九十]+';
+function localParse(raw){
+  let s=raw.trim(),now=new Date(),date=null,time=null,urg=2;
+  const cut=re=>{const m=s.match(re);if(m)s=s.replace(m[0],' ');return m};
+  let m;
+  if(m=cut(/(不急|有空再|有空|慢慢來|之後再說|不重要)/))urg=1;
+  else if(m=cut(/(很急|非常急|超急|緊急|急件|馬上|立刻|趕快|很重要|重要|急)/))urg=3;
+  if(m=cut(/大後天/))date=addDays(now,3);
+  else if(m=cut(/後天/))date=addDays(now,2);
+  else if(m=cut(/明天|明日/))date=addDays(now,1);
+  else if(m=cut(/今天|今日|今晚|今早/))date=now;
+  else if(m=cut(new RegExp('(下下|下個?|這個?|本)?(?:週|周|星期|禮拜)([一二三四五六日天1-7])'))){
+    let w='日天一二三四五六'.indexOf(m[2]);w=w<=1?0:w-1;if(/[1-7]/.test(m[2]))w=+m[2]%7;
+    let base=startOf(now),cur=base.getDay(),diff=(w-cur+7)%7;
+    if(m[1]&&m[1].startsWith('下下'))diff=(w===0?7:w)-(cur===0?7:cur)+14;
+    else if(m[1]&&m[1].startsWith('下'))diff=(w===0?7:w)-(cur===0?7:cur)+7;
+    else if(diff===0&&!m[1])diff=0;
+    date=addDays(base,diff);
+  }else if(m=cut(new RegExp('(?:('+N+')月)?('+N+')(?:日|號)'))){
+    const mo=m[1]?cnum(m[1])-1:now.getMonth(),da=cnum(m[2]);
+    date=new Date(now.getFullYear(),mo,da);if(date<startOf(now))date.setFullYear(date.getFullYear()+1);
+  }else if(m=cut(/(\d{1,2})\/(\d{1,2})/)){date=new Date(now.getFullYear(),+m[1]-1,+m[2]);if(date<startOf(now))date.setFullYear(date.getFullYear()+1)}
+  const pm=s.match(/(早上|上午|中午|下午|傍晚|晚上|今晚|半夜|凌晨)/);if(pm)s=s.replace(pm[0],' ');
+  if(m=cut(new RegExp('('+N+')[點:：]('+N+'分?|半)?'))){
+    let h=cnum(m[1]),mi=m[2]?(m[2]==='半'?30:cnum(m[2].replace('分',''))):0;
+    const p=pm?.[1]||(/今晚/.test(raw)?'晚上':'');
+    if(/下午|傍晚|晚上|今晚/.test(p)&&h<12)h+=12;else if(p==='中午'&&h<6)h+=12;else if(!p&&h>=1&&h<=6)h+=12;
+    if(!isNaN(h)&&!isNaN(mi)&&h<24&&mi<60)time=pad(h)+':'+pad(mi);
+    if(!date)date=new Date(now);
+    if(time&&ymd(date)===ymd(now)&&new Date(ymd(date)+'T'+time)<now&&!/今天|今晚/.test(raw))date=addDays(date,1);
+  }else if(pm&&date){time={早上:'09:00',上午:'10:00',中午:'12:00',下午:'15:00',傍晚:'17:30',晚上:'20:00',今晚:'20:00',凌晨:'06:00',半夜:'23:30'}[pm[1]]}
+  cut(/之前|以前|前/);
+  s=s.replace(/[，,。\s]+/g,' ').trim().replace(/^(提醒我|幫我記|記得|我要|要|幫我|\s)+/,'').replace(/[，,。\s]+/g,' ').replace(/^(的|要)\s*/,'').trim();
+  return[{text:s||raw.trim(),date:date?ymd(date):null,time,urg}];
+}
+
+/* ---------- Claude-powered understanding (falls back to local) ---------- */
+async function understand(raw){
+  const qRe=/(今天|明天|這週|本週|現在|還有|有什麼|有哪些|要做什麼|該做什麼|做什麼|幾件|清單|待辦呢)/;
+  if(qRe.test(raw)&&/[?？嗎呢]|什麼|哪些|幾件/.test(raw))return{intent:'query',range:/這週|本週|這禮拜/.test(raw)?'week':/全部|所有/.test(raw)?'all':'today'};
+  const dm=raw.match(/(.+?)(做完了|完成了|弄好了|搞定了|好了)$/);
+  if(dm){const k=dm[1].replace(/^(我|已經|把)+/,'').trim();const hit=sorted().find(t=>t.text.includes(k)||k.includes(t.text));if(hit)return{intent:'done',doneIds:[hit.id]}}
+  return{intent:'add',tasks:localParse(raw)};
+}
+
+/* ---------- storage ---------- */
+async function save(t){
+  t.updated=Date.now();cache();
+}
+async function remove(t){
+  tasks=tasks.filter(x=>x.id!==t.id);cache();render();
+}
+function addTask(p){
+  const t={id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),text:p.text,date:p.date||null,time:p.time||null,urg:[1,2,3].includes(+p.urg)?+p.urg:2,done:false,created:Date.now(),fired:false,snooze:null};
+  tasks.push(t);save(t);render();return t;
+}
+
+/* ---------- speech out ---------- */
+const prefs=(()=>{try{return JSON.parse(localStorage.getItem('voiceTodo.prefs')||'{}')}catch(e){return{}}})();
+function savePrefs(){try{localStorage.setItem('voiceTodo.prefs',JSON.stringify(prefs))}catch(e){}}
+async function say(text){
+  if(TTS){try{await TTS.stop().catch(()=>{});await TTS.speak({text,lang:'zh-TW',rate:+(prefs.rate||1),pitch:1,volume:1,category:'playback'});return}catch(e){}}
+  try{if('speechSynthesis' in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='zh-TW';speechSynthesis.speak(u)}}catch(e){}
+}
+function reply(me,ai,speak=true){
+  if(me)chat.push({w:'me',t:me});chat.push({w:'ai',t:ai});cache();renderChat();
+  $('live').textContent=ai;if(speak)say(ai);
+}
+function brief(range){
+  const open=sorted();
+  const pick=range==='week'?open.filter(t=>group(t)<=1):range==='all'?open:open.filter(t=>group(t)===0);
+  const name=range==='week'?'這週':range==='all'?'目前':'今天';
+  if(!pick.length)return name+'沒有待辦，可以放鬆一下。';
+  const lines=pick.slice(0,6).map((t,i)=>`第${i+1}，${t.text}${t.date?'，'+label(t):''}${t.urg===3?'，很急':''}${isLate(t)?'，已經過期了':''}`);
+  return `${name}有 ${pick.length} 件事。${lines.join('。')}。${pick.length>6?'其餘的請看清單。':''}`;
+}
+
+/* ---------- handle one utterance ---------- */
+let busy=false;
+async function handle(raw){
+  raw=raw.trim();if(!raw||busy)return;busy=true;$('live').textContent='思考中…';
+  try{
+    const r=await understand(raw);
+    if(r.intent==='query'){reply(raw,brief(r.range||'today'))}
+    else if(r.intent==='done'&&r.doneIds?.length){
+      const hit=tasks.filter(t=>r.doneIds.includes(t.id));
+      hit.forEach(t=>{t.done=true;save(t)});render();
+      reply(raw,hit.length?'好，已把「'+hit.map(t=>t.text).join('、')+'」標成完成。':'我找不到那件事，可以再說一次嗎？');
+    }else if(r.intent==='add'&&r.tasks?.length){
+      const added=r.tasks.filter(x=>x&&x.text).map(addTask);
+      const top=sorted();
+      const parts=added.map(t=>{const rank=top.indexOf(t)+1;return `「${t.text}」${t.date?'，'+label(t):''}，排在第 ${rank} 順位`});
+      reply(raw,'好，已加入'+parts.join('；')+'。'+(added.some(t=>t.time)?'到時間手機會跳通知提醒你。':''));
+    }else reply(raw,'我沒聽懂，可以說「明天下午三點回客戶信，很急」，或問「今天要做什麼」。');
+  }finally{busy=false}
+}
+
+/* ---------- render ---------- */
+function card(t){
+  const late=isLate(t),u=t.urg,ul=u===3?'很急':u===1?'不急':'一般';
+  return `<article class="card${t.done?' done':''}" data-id="${esc(t.id)}">
+    <button class="chk" data-a="toggle" aria-label="${t.done?'改回未完成':'標成完成'}">${t.done?'✓':''}</button>
+    <div><div class="t">${esc(t.text)}</div>
+      <div class="meta"><span class="tag u${u}">${ul}</span><span class="${late?'late':''}">${late?'已過期・':''}${esc(label(t))}</span>${t.snooze?'<span>・延後到 '+esc(new Date(t.snooze).toTimeString().slice(0,5))+'</span>':''}</div></div>
+    <div class="acts">
+      ${t.date&&!t.done?'<button data-a="cal">📅 加到日曆</button>':''}
+      ${!t.done?'<button data-a="later">延後</button>':''}
+      <button data-a="edit">修改</button>
+    </div></article>`;
+}
+function render(){
+  const now=new Date();
+  $('date').textContent=`${now.getMonth()+1} 月 ${now.getDate()} 日 星期${WK[now.getDay()]}`;
+  const open=sorted(),g=[[],[],[]];open.forEach(t=>g[group(t)].push(t));
+  const late=open.filter(isLate).length,urgent=g[0].filter(t=>t.urg===3).length;
+  $('head').textContent=g[0].length?`今天有 ${g[0].length} 件事`:'今天沒有待辦';
+  $('sum').textContent=!open.length?'點一下下面的麥克風，說出你要做的事，講完再點一下。':
+    (g[0][0]?`最先做：${g[0][0].text}。`:`下一件：${open[0].text}（${label(open[0])}）。`)+(urgent?` ${urgent} 件很急。`:'')+(late?` ${late} 件已過期。`:'')+(g[1].length?` 本週還有 ${g[1].length} 件。`:'');
+  const names=['今天','本週','之後'],done=tasks.filter(t=>t.done).sort((a,b)=>(b.updated||0)-(a.updated||0)).slice(0,10);
+  $('viewList').innerHTML=names.map((n,i)=>`<h2>${n}<small>${g[i].length} 件</small></h2>${g[i].length?g[i].map(card).join(''):`<p class="empty">${i===0?'今天沒有排事情。':'沒有。'}</p>`}`).join('')+
+    (done.length?`<h2>最近完成<small>${done.length} 件</small></h2>`+done.map(card).join(''):'');
+}
+function renderChat(){
+  $('viewChat').innerHTML=chat.length?chat.slice(-60).map(c=>`<div class="b ${c.w}">${esc(c.t)}</div>`).join(''):'<p class="empty">按麥克風跟我說話，例如：「我今天要做什麼？」「明天早上十點打給房東」「回客戶信做完了」。</p>';
+  if(!$('viewChat').hidden)scrollTo(0,document.body.scrollHeight);
+}
+function gcal(t){
+  const d=dueAt(t);let dates;
+  if(t.time){const e=new Date(d.getTime()+30*6e4);const f=x=>ymd(x).replace(/-/g,'')+'T'+pad(x.getHours())+pad(x.getMinutes())+'00';dates=f(d)+'/'+f(e)}
+  else{dates=t.date.replace(/-/g,'')+'/'+ymd(addDays(d,1)).replace(/-/g,'')}
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(t.text)+'&dates='+dates+'&ctz=Asia%2FTaipei&details='+encodeURIComponent('由語音待辦加入');
+}
+function toast(m){const e=$('toast');e.textContent=m;e.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display='none',2600)}
+
+/* ---------- list interactions ---------- */
+let editing=null,eu=2;
+$('viewList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const t=tasks.find(x=>x.id===b.closest('.card').dataset.id);if(!t)return;
+  const a=b.dataset.a;
+  if(a==='toggle'){t.done=!t.done;save(t);render();if(t.done)toast('完成「'+t.text+'」👏')}
+  if(a==='later'){snooze(t,'tmr');toast('已延後到明天')}
+  if(a==='edit')openEdit(t);
+  if(a==='cal')location.href=gcal(t);
+});
+function openEdit(t){editing=t;$('eText').value=t.text;$('eDate').value=t.date||'';$('eTime').value=t.time||'';eu=t.urg;segUpd();$('edit').classList.add('show');$('eText').focus()}
+function segUpd(){$('eUrg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.u===eu))}
+$('eUrg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){eu=+b.dataset.u;segUpd()}});
+$('editForm').addEventListener('submit',e=>{e.preventDefault();const t=editing;if(!t)return;
+  const nd=$('eDate').value||null,nt=$('eTime').value||null;
+  if(nd!==t.date||nt!==t.time){t.fired=false;t.snooze=null}
+  t.text=$('eText').value.trim()||t.text;t.date=nd||(nt?ymd(new Date()):null);t.time=nt;t.urg=eu;save(t);render();$('edit').classList.remove('show')});
+$('eCancel').onclick=()=>$('edit').classList.remove('show');
+$('eDel').onclick=()=>{if(editing)remove(editing);$('edit').classList.remove('show');toast('已刪除')};
+
+/* ---------- tabs ---------- */
+function tab(chatOn){$('tabList').setAttribute('aria-selected',!chatOn);$('tabChat').setAttribute('aria-selected',chatOn);$('viewList').hidden=chatOn;$('viewChat').hidden=!chatOn;if(chatOn)renderChat()}
+$('tabList').onclick=()=>tab(false);$('tabChat').onclick=()=>tab(true);
+
+/* ---------- reminders ---------- */
+let ringing=null,beepT=null;
+function beep(){
+  try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume();
+    [0,.35,.7].forEach(o=>{const os=audio.createOscillator(),g=audio.createGain();os.type='sine';os.frequency.value=880;g.gain.setValueAtTime(.0001,audio.currentTime+o);g.gain.exponentialRampToValueAtTime(.4,audio.currentTime+o+.03);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+o+.28);os.connect(g).connect(audio.destination);os.start(audio.currentTime+o);os.stop(audio.currentTime+o+.3)})}catch(e){}
+  try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}
+}
+function fire(t){
+  ringing=t;$('alarmT').textContent=t.text;$('alarmM').textContent=label(t)+(t.urg===3?'・很急':'');$('alarm').classList.add('show');
+  beep();clearInterval(beepT);beepT=setInterval(beep,4000);
+  try{if(window.Notification&&Notification.permission==='granted')new Notification('⏰ '+t.text,{body:label(t),tag:t.id})}catch(e){}
+  say('提醒你，該'+t.text.replace(/^該/,'')+'了。');
+}
+function stopRing(){clearInterval(beepT);$('alarm').classList.remove('show');ringing=null}
+function snooze(t,k){
+  const now=Date.now();
+  if(k==='tmr'){const d=addDays(new Date(),1);t.date=ymd(d);t.snooze=null;t.fired=false}
+  else{t.snooze=now+k*6e4;t.fired=false}
+  save(t);render();
+}
+$('aDone').onclick=()=>{const t=ringing;stopRing();if(t){t.done=true;save(t);render();toast('完成「'+t.text+'」👏')}};
+$('a10').onclick=()=>{const t=ringing;stopRing();t&&snooze(t,10)};
+$('a60').onclick=()=>{const t=ringing;stopRing();t&&snooze(t,60)};
+$('aTmr').onclick=()=>{const t=ringing;stopRing();t&&snooze(t,'tmr')};
+function tick(){
+  if(ringing)return;const now=Date.now();
+  const due=tasks.find(t=>!t.done&&!t.fired&&(t.time||t.snooze)&&effAt(t)<=now&&now-effAt(t)<6*36e5);
+  if(due){due.fired=true;save(due);fire(due)}
+  render();
+}
+setInterval(tick,20000);
+$('notiBtn').onclick=async()=>{
+  try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();await audio.resume()}catch(e){}
+  const ok=await askNoti(true);
+  $('notiBtn').textContent=ok?'提醒已開啟 ✓':'開啟提醒';
+  toast(ok?'到時間會跳通知、響鈴，App 關著也會':'通知權限沒開，請到 設定 > 應用程式 > 語音待辦 > 通知 打開');
+};
+
+/* ---------- voice in ---------- */
+let dictReady=false,listening=false,heard='',partial='',pressAt=0;
+function setMic(on){listening=on;$('mic').classList.toggle('on',on);$('mic').setAttribute('aria-label',on?'停止':'點一下說話')}
+let srPoll=null,srFin=null;
+async function micDown(){
+  try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}
+  if(listening){stopMic();return}
+  if(!SR){$('typeIn').focus();toast('這裡無法使用語音輸入，請用打字');return}
+  try{
+    let p=await SR.checkPermissions();
+    if(p.speechRecognition!=='granted')p=await SR.requestPermissions();
+    if(p.speechRecognition!=='granted'){toast('需要麥克風權限，請到 設定 > 應用程式 > 語音待辦 > 權限 打開麥克風');return}
+    const av=await SR.available();if(!av.available){toast('這支手機的語音辨識服務沒開，請確認已安裝 Google 應用程式');return}
+    heard='';partial='';pressAt=Date.now();clearTimeout(srFin);
+    setMic(true);$('live').textContent='請說…';
+    SR.start({language:'zh-TW',partialResults:true,popup:false,maxResults:1}).catch(e=>{finishMic(0)});
+    clearInterval(srPoll);
+    srPoll=setInterval(async()=>{if(Date.now()-pressAt<1500)return;try{const r=await SR.isListening();if(!r.listening)finishMic(900)}catch(e){}},700);
+  }catch(e){setMic(false);toast('麥克風沒啟動，請再按一次')}
+}
+function finishMic(wait){
+  clearInterval(srPoll);srPoll=null;clearTimeout(srFin);
+  srFin=setTimeout(()=>{if(!listening)return;setMic(false);const said=partial.trim();partial='';if(said)handle(said);else $('live').textContent='沒聽到聲音，請再按一次麥克風';},wait);
+}
+async function stopMic(){if(SR&&listening){try{await SR.stop()}catch(e){}finishMic(1200)}}
+$('mic').addEventListener('click',e=>{e.preventDefault();micDown()});
+$('typeForm').addEventListener('submit',e=>{e.preventDefault();const v=$('typeIn').value;$('typeIn').value='';handle(v)});
+$('readBtn').onclick=()=>{const m=brief('today');$('live').textContent=m;say(m)};
+$('rateSel').value=String(prefs.rate||1);
+$('rateSel').onchange=()=>{prefs.rate=+$('rateSel').value;savePrefs();say('這是新的語速。')};
+
+/* ---------- native: speech partials ---------- */
+if(SR){SR.addListener('partialResults',d=>{const m=d&&d.matches&&d.matches[0];if(m){partial=m;$('live').textContent=m;if(srFin&&listening){finishMic(700)}}})}
+
+/* ---------- native: scheduled notifications ---------- */
+const nid=s=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)%2000000000+1};
+let notiOK=false,planT=null;
+async function askNoti(ask){
+  if(!LN)return false;
+  try{let p=await LN.checkPermissions();if(p.display!=='granted'&&ask)p=await LN.requestPermissions();notiOK=p.display==='granted'}catch(e){notiOK=false}
+  if(notiOK){$('notiBtn').textContent='提醒已開啟 ✓';plan()}
+  return notiOK;
+}
+function remindAt(t){
+  if(t.done)return null;
+  if(t.snooze)return new Date(t.snooze);
+  if(!t.date)return null;
+  if(t.time)return dueAt(t);
+  const d=parseYmd(t.date);d.setHours(9,0,0,0);return d;
+}
+function plan(){clearTimeout(planT);planT=setTimeout(doPlan,400)}
+async function doPlan(){
+  if(!LN||!notiOK)return;
+  try{
+    const pend=await LN.getPending();
+    if(pend.notifications.length)await LN.cancel({notifications:pend.notifications.map(n=>({id:n.id}))});
+    const now=Date.now()+5000;
+    const list=tasks.map(t=>({t,at:remindAt(t)})).filter(x=>x.at&&x.at.getTime()>now).sort((a,b)=>a.at-b.at).slice(0,60);
+    if(!list.length)return;
+    await LN.schedule({notifications:list.map(({t,at})=>({
+      id:nid(t.id),title:'⏰ '+t.text,body:label(t)+(t.urg===3?'・很急':'')+(t.time||t.snooze?'':'（今天要做）'),
+      schedule:{at,allowWhileIdle:true},channelId:'remind',actionTypeId:'todo',extra:{tid:t.id},autoCancel:true
+    }))});
+  }catch(e){console.log('plan',e)}
+}
+if(LN){
+  LN.createChannel({id:'remind',name:'待辦提醒',description:'到時間提醒你待辦事項',importance:5,visibility:1,vibration:true,lights:true,lightColor:'#E8412C'}).catch(()=>{});
+  LN.registerActionTypes({types:[{id:'todo',actions:[{id:'done',title:'完成了'},{id:'s10',title:'10 分鐘後'},{id:'s60',title:'1 小時後'}]}]}).catch(()=>{});
+  LN.addListener('localNotificationReceived',n=>{const t=tasks.find(x=>x.id===n.extra?.tid);if(t&&!t.fired&&!ringing){t.fired=true;save(t);fire(t)}});
+  LN.addListener('localNotificationActionPerformed',a=>{
+    const t=tasks.find(x=>x.id===a.notification?.extra?.tid);if(!t)return;
+    if(a.actionId==='done'){if(ringing===t)stopRing();t.done=true;save(t);render();toast('完成「'+t.text+'」👏')}
+    else if(a.actionId==='s10'||a.actionId==='s60'){if(ringing===t)stopRing();snooze(t,a.actionId==='s10'?10:60);toast('已延後')}
+    else{t.fired=true;save(t);if(!ringing)fire(t)}
+  });
+  askNoti(!localStorage.getItem('voiceTodo.asked'));localStorage.setItem('voiceTodo.asked','1');
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();askNoti(false)}});
+
+/* ---------- backup ---------- */
+$('bakBtn').onclick=()=>{$('bakTxt').value=JSON.stringify({app:'voiceTodo',v:1,tasks});$('bak').classList.add('show')};
+$('bakClose').onclick=()=>$('bak').classList.remove('show');
+$('bakCopy').onclick=async()=>{const v=JSON.stringify({app:'voiceTodo',v:1,tasks});$('bakTxt').value=v;
+  try{await navigator.clipboard.writeText(v);toast('已複製，請貼到記事本保存')}catch(e){$('bakTxt').select();document.execCommand('copy');toast('已複製，請貼到記事本保存')}};
+$('bakLoad').onclick=()=>{
+  try{const o=JSON.parse($('bakTxt').value.trim());const list=Array.isArray(o)?o:o.tasks;if(!Array.isArray(list))throw 0;
+    const map=new Map(tasks.map(t=>[t.id,t]));let n=0;
+    list.forEach(r=>{if(r&&r.id&&r.text){const l=map.get(r.id);if(!l||(r.updated||0)>=(l.updated||0)){map.set(r.id,r);n++}}});
+    tasks=[...map.values()];cache();render();$('bak').classList.remove('show');toast('已還原 '+n+' 件待辦');
+  }catch(e){toast('這段文字不是備份格式，請整段貼上')}
+};
+
+render();renderChat();cache();
+}
+</script>
+</body>
+</html>
