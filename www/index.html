@@ -1,11 +1,10 @@
 <!DOCTYPE html>
-<html lang="zh-Hant-TW">
+<html lang="zh-Hant-TW" data-skin="peach">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>語音待辦</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts/huninn.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#16110f);--ink:light-dark(#1c1412,#f6eeea);--soft:light-dark(#6d605b,#b9aba5);--line:light-dark(#efe5e1,#2e2522);--card:light-dark(#fff7f4,#221a17);--red:#e8412c;--red2:light-dark(#c6301d,#ff6a54);--sun:#ffc93c;--calm:light-dark(#2f7d6b,#5cc3a8)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -94,10 +93,75 @@ h2 small{font-size:14px;color:var(--soft);font-weight:500}
 .hist li span{color:var(--soft);font-size:14px;white-space:nowrap}
 .row{display:flex;align-items:center;gap:10px;margin-top:10px}.row input[type=checkbox]{width:22px;height:22px;min-height:0}
 .help{font-size:14px;color:var(--soft);background:var(--card);border-radius:12px;padding:10px 12px;margin:12px 0 0;white-space:pre-line}
+:root{--r:22px}
+:root[data-skin=peach]{--bg:#FFF8F2;--ink:#5B4636;--soft:#A08A7C;--line:#F6E6DA;--card:#FFFFFF;--red:#FF8A7A;--red2:#F26B5B;--sun:#FFD36E;--calm:#6CC5A1;--h1:#FFB8A3;--h2:#FFD9B8;--pastel:#FFEDE3;--tagbg:#FFF1E6;--glow:255,138,122}
+:root[data-skin=mint]{--bg:#F3FBF7;--ink:#3E5A50;--soft:#86A196;--line:#DDEFE6;--card:#FFFFFF;--red:#FF9AA2;--red2:#F07C86;--sun:#FFD97A;--calm:#5DBB94;--h1:#A8E6CF;--h2:#DCEDC1;--pastel:#E6F6EE;--tagbg:#EAF7F0;--glow:255,154,162}
+:root[data-skin=lavender]{--bg:#F8F5FF;--ink:#4A3F5C;--soft:#968BA8;--line:#ECE5F7;--card:#FFFFFF;--red:#A98BDB;--red2:#8E6CCB;--sun:#FFD6A5;--calm:#7DC4B4;--h1:#CDB4F0;--h2:#FFC8DD;--pastel:#F1EAFB;--tagbg:#F3EEFC;--glow:169,139,219}
+:root[data-skin]{color-scheme:light}
+body{font-family:"Huninn","Noto Sans TC",system-ui,sans-serif;background:var(--bg);letter-spacing:.02em}
+h1,.t,nav button,.pill,h2,.tag,.tg,.brow button,.box h3,.chips button,.type button,.stat b{font-weight:400!important}
+header{background:linear-gradient(135deg,var(--h1),var(--h2));color:var(--ink);border-radius:0 0 32px 32px;position:relative;overflow:hidden}
+h1{font-size:clamp(28px,7.5vw,40px)}
+.date{opacity:.75}
+.pill{background:rgba(255,255,255,.85);color:var(--ink);box-shadow:0 3px 10px rgba(0,0,0,.06)}
+.pill.ghost{background:rgba(255,255,255,.45);color:var(--ink)}
+nav{background:var(--bg);border:0;padding:10px 12px 4px;gap:6px}
+nav button{border:0!important;border-radius:999px;min-height:42px;color:var(--soft)}
+nav button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 3px 12px rgba(0,0,0,.06)}
+.card{background:var(--card);border-radius:var(--r);box-shadow:0 4px 16px rgba(90,60,40,.06);border:1.5px solid var(--line);padding:14px 14px 12px 14px}
+.chk{width:32px;height:32px;border:2.5px solid var(--h1);background:var(--pastel)}
+.card.done .chk{background:var(--calm);border-color:var(--calm);animation:pop .35s}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
+.tag{border-radius:999px;padding:2px 10px}
+.u3{background:#FFE1DC;color:#E0604F}.u2{background:#FFF3CF;color:#B58A1E}.u1{background:var(--tagbg);color:var(--soft)}
+.tg{background:var(--tagbg);color:var(--ink)}
+.acts button,.acts a{border-radius:999px;border:1.5px solid var(--line);background:var(--bg)}
+h2{color:var(--ink)}
+.chips button{border:1.5px solid var(--line);background:var(--card)}
+.chips button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.dock{background:linear-gradient(rgba(255,255,255,0),var(--bg) 30%)}
+.mic{width:88px;height:88px;background:radial-gradient(circle at 35% 30%,#fff6 0,#fff0 40%),var(--red);box-shadow:0 8px 24px rgba(var(--glow),.45),inset 0 -4px 0 rgba(0,0,0,.06);border:4px solid #fff}
+.mic.on{background:var(--red2);animation:breathe 1.6s infinite}
+@keyframes breathe{0%{box-shadow:0 0 0 0 rgba(var(--glow),.5)}100%{box-shadow:0 0 0 24px rgba(var(--glow),0)}}
+.type input{border-radius:999px;border:1.5px solid var(--line);background:var(--card)}
+.type button{border-radius:999px;background:var(--ink)}
+.b.me{background:var(--red);border-radius:22px 22px 6px 22px}
+.b.ai{background:var(--card);border:1.5px solid var(--line);border-radius:22px 22px 22px 6px}
+.box{border-radius:28px}
+.brow button{border-radius:999px}.brow .go{background:var(--red)}
+.grid button{border-radius:14px;background:var(--card);border:1.5px solid var(--line)}
+.grid button[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}
+.grid button.today{outline:2px dashed var(--red)}
+.dots i{background:var(--red)}.dots i.n{background:var(--h1)}
+.stat{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r)}
+.toast{border-radius:999px}
+.empty{background:var(--pastel);border-radius:16px;padding:12px 14px;text-align:center}
+#alarm h3::before{content:"🔔 "}
+input[type=checkbox]{accent-color:var(--red)}
+.mascot{position:absolute;right:0;top:-4px;width:96px;height:80px;animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.hdeco{position:absolute;inset:0;pointer-events:none}
+.hdeco i{position:absolute;font-style:normal;opacity:.9}
+header .wrap{position:relative;z-index:1}
+h1,.sum,.date{padding-right:100px}
+.emptyart{display:block;width:150px;margin:4px auto 2px}
+.empty{display:flex;flex-direction:column;align-items:center}
+.conf{position:fixed;z-index:50;pointer-events:none;font-size:20px;animation:conf .9s ease-out forwards}
+@keyframes conf{to{transform:translate(var(--dx),var(--dy)) rotate(40deg);opacity:0}}
+.mic svg{filter:drop-shadow(0 1px 0 rgba(0,0,0,.1))}
+.mic::after{content:"";position:absolute}
+.card{position:relative}
+.card .t::after{content:attr(data-s);margin-left:6px}
+@media(prefers-reduced-motion:reduce){.mascot,.conf{animation:none}}
+.hdeco{position:absolute;inset:0 0 auto auto;left:auto;width:120px;height:120px;pointer-events:none}
+.chips button{flex:none}
+.hdeco i{position:absolute;font-style:normal}
+.empty.art{background:var(--pastel);border-radius:18px;padding:12px 14px 14px;text-align:center}
+.empty:not(.art){background:none;text-align:left;padding:6px 2px}
 </style>
 </head>
 <body>
-<header><div class="wrap">
+<header><div class="wrap"><div class="hdeco" id="hdeco"></div>
   <p class="date" id="date"></p>
   <h1 id="head">今天要做的事</h1>
   <p class="sum" id="sum">點一下下面的麥克風，說出你要做的事。</p>
@@ -157,6 +221,8 @@ h2 small{font-size:14px;color:var(--soft);font-weight:500}
 
 <div class="alarm" id="set"><div class="box">
   <h3>設定</h3>
+  <label for="skinSel">配色</label>
+  <select id="skinSel"><option value="peach">🍑 蜜桃奶茶</option><option value="mint">🌿 薄荷牛奶</option><option value="lavender">💜 薰衣草</option></select>
   <label for="rateSel">朗讀語速</label>
   <select id="rateSel"><option value="0.8">慢</option><option value="1" selected>正常</option><option value="1.25">快</option></select>
   <label for="briefT">每日晨報時間</label>
@@ -189,6 +255,19 @@ const startOf=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
 const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const parseYmd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 const TAGS=['工作','家裡','採購','其他'];
+const TAGE={工作:'💼',家裡:'🏠',採購:'🛒',其他:'📌'};
+function MASCOT(mood){
+ const eyes=mood==='sleep'?'<path d="M40 58q6 5 12 0M68 58q6 5 12 0" stroke="#5B4636" stroke-width="3.5" fill="none" stroke-linecap="round"/>'
+  :mood==='yay'?'<path d="M40 60q6-8 12 0M68 60q6-8 12 0" stroke="#5B4636" stroke-width="3.5" fill="none" stroke-linecap="round"/>'
+  :'<circle cx="46" cy="57" r="5" fill="#5B4636"/><circle cx="74" cy="57" r="5" fill="#5B4636"/><circle cx="48" cy="55" r="1.6" fill="#fff"/><circle cx="76" cy="55" r="1.6" fill="#fff"/>';
+ const mouth=mood==='yay'?'<path d="M52 68q8 10 16 0z" fill="#E0604F"/>':mood==='sleep'?'<circle cx="60" cy="70" r="3" fill="#E0604F"/>':'<path d="M53 68q7 6 14 0" stroke="#5B4636" stroke-width="3" fill="none" stroke-linecap="round"/>';
+ const extra=mood==='sleep'?'<text x="94" y="28" font-size="15" fill="#fff" font-family="sans-serif">z z</text>':mood==='yay'?'<path d="M100 20l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z" fill="#FFD36E"/>':'';
+ return `<svg viewBox="0 0 120 100" class="mascot" aria-hidden="true"><path d="M25 82q-17 0-17-16t17-17q0-23 25-26 9-15 27-10 20 6 20 27 17 2 17 21 0 21-20 21z" fill="#fff" stroke="rgba(0,0,0,.06)" stroke-width="2"/>${eyes}<ellipse cx="36" cy="68" rx="7" ry="4.5" fill="#FFB3A7" opacity=".7"/><ellipse cx="84" cy="68" rx="7" ry="4.5" fill="#FFB3A7" opacity=".7"/>${mouth}${extra}</svg>`;
+}
+const EMPTYART=()=>`<svg viewBox="0 0 160 90" class="emptyart" aria-hidden="true"><ellipse cx="80" cy="80" rx="52" ry="6" fill="rgba(0,0,0,.05)"/><g transform="translate(50 8) scale(.5)">${MASCOT('sleep').replace(/<\/?svg[^>]*>/g,'')}</g><path d="M28 30l2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1z" fill="#FFD36E"/><path d="M128 22c-4-6-12-2-8 4l8 8 8-8c4-6-4-10-8-4z" fill="#FFB3A7"/><circle cx="135" cy="58" r="3" fill="#A8E6CF"/><circle cx="22" cy="62" r="2.5" fill="#CDB4F0"/></svg>`;
+function confetti(x,y){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const em=['🎉','✨','💖','🌼','⭐'];for(let i=0;i<12;i++){const s=document.createElement('span');s.textContent=em[i%em.length];s.className='conf';s.style.left=x+'px';s.style.top=y+'px';const a=Math.random()*Math.PI*2,d=40+Math.random()*60;s.style.setProperty('--dx',Math.cos(a)*d+'px');s.style.setProperty('--dy',Math.sin(a)*d-30+'px');document.body.appendChild(s);setTimeout(()=>s.remove(),950)}}
+const confAt=el=>{const r=el.getBoundingClientRect();confetti(r.x+r.width/2,r.y+r.height/2)};
+function greet(){const h=new Date().getHours();return h<5?'晚安，辛苦了':h<11?'早安呀～':h<14?'午安～':h<18?'下午好～':h<22?'晚上好～':'晚安，辛苦了'}
 
 const N8=window.Native||{};
 const LN=N8.isNative?N8.LocalNotifications:null,SR=N8.isNative?N8.SpeechRecognition:null,TTS=N8.isNative?N8.TextToSpeech:null,APP=N8.isNative?N8.App:null;
@@ -201,6 +280,7 @@ try{hist=JSON.parse(localStorage.getItem(LH)||'[]')}catch(e){}
 const cache=()=>{try{localStorage.setItem(LS,JSON.stringify({tasks,chat:chat.slice(-60)}));localStorage.setItem(LH,JSON.stringify(hist.slice(-500)))}catch(e){};plan()};
 const prefs=(()=>{try{return JSON.parse(localStorage.getItem('voiceTodo.prefs')||'{}')}catch(e){return{}}})();
 if(prefs.briefOn===undefined){prefs.briefOn=true;prefs.briefT='08:00';prefs.adv=true}
+document.documentElement.dataset.skin=prefs.skin||'peach';
 function savePrefs(){try{localStorage.setItem('voiceTodo.prefs',JSON.stringify(prefs))}catch(e){};plan()}
 
 /* ---------- time helpers ---------- */
@@ -437,7 +517,7 @@ async function handle(raw){
       if(!f.hit){reply(raw,f.hits.length>1?which(f.hits):'我找不到「'+clean(r.key)+'」這件事，可以再說一次嗎？');return}
       const t=f.hit;
       if(r.intent==='delete'){remove(t);reply(raw,'好，已刪除「'+t.text+'」。');return}
-      if(r.intent==='done'){const nx=complete(t);reply(raw,'好，已把「'+t.text+'」標成完成。'+(nx?nx+'。':''));return}
+      if(r.intent==='done'){confAt($('mic'));const nx=complete(t);reply(raw,'好，已把「'+t.text+'」標成完成。'+(nx?nx+'。':''));return}
       if(r.intent==='shift'){
         const whole=r.mins%1440===0;
         if(!t.time&&!t.snooze){
@@ -469,7 +549,7 @@ function card(t){
   return `<article class="card${t.done?' done':''}" data-id="${esc(t.id)}">
     <button class="chk" data-a="toggle" aria-label="${t.done?'改回未完成':'標成完成'}">${t.done?'✓':''}</button>
     <div><div class="t">${esc(t.text)}</div>
-      <div class="meta"><span class="tag u${u}">${ul}</span>${t.tag?`<span class="tg">${esc(t.tag)}</span>`:''}<span class="${late?'late':''}">${late?'已過期・':''}${esc(label(t))}</span>${t.rep?`<span class="rep">🔁 ${esc(repLabel(t.rep))}</span>`:''}${t.snooze?'<span>・延後到 '+esc(new Date(t.snooze).toTimeString().slice(0,5))+'</span>':''}</div></div>
+      <div class="meta"><span class="tag u${u}">${ul}</span>${t.tag?`<span class="tg">${TAGE[t.tag]||''} ${esc(t.tag)}</span>`:''}<span class="${late?'late':''}">${late?'已過期・':''}${esc(label(t))}</span>${t.rep?`<span class="rep">🔁 ${esc(repLabel(t.rep))}</span>`:''}${t.snooze?'<span>・延後到 '+esc(new Date(t.snooze).toTimeString().slice(0,5))+'</span>':''}</div></div>
     <div class="acts">
       ${t.date&&!t.done?'<button data-a="cal">📅 加到日曆</button>':''}
       ${!t.done?'<button data-a="later">延後</button>':''}
@@ -478,22 +558,26 @@ function card(t){
 }
 function renderChips(){
   const f=prefs.filter||'';
-  $('chips').innerHTML=['','工作','家裡','採購','其他'].map(x=>`<button data-f="${x}" aria-pressed="${f===x}">${x||'全部'}</button>`).join('');
+  $('chips').innerHTML=['','工作','家裡','採購','其他'].map(x=>`<button data-f="${x}" aria-pressed="${f===x}">${x?TAGE[x]+' '+x:'✨ 全部'}</button>`).join('');
 }
 function render(){
   const now=new Date();
-  $('date').textContent=`${now.getMonth()+1} 月 ${now.getDate()} 日 星期${WK[now.getDay()]}`;
+  $('date').textContent=`${now.getMonth()+1} 月 ${now.getDate()} 日 星期${WK[now.getDay()]}・${greet()}`;
   const all=sorted(),g0=all.filter(t=>group(t)===0);
   const late=all.filter(isLate).length,urgent=g0.filter(t=>t.urg===3).length,wk=all.filter(t=>group(t)===1).length;
-  $('head').textContent=g0.length?`今天有 ${g0.length} 件事`:'今天沒有待辦';
-  $('sum').textContent=!all.length?'點一下下面的麥克風，說出你要做的事。':
+  const doneToday=hist.filter(h=>h.at>=startOf(now).getTime()).length,hr=now.getHours();
+  const mood=!g0.length&&doneToday?'yay':(hr>=22||hr<5)?'sleep':'normal';
+  if($('hdeco').dataset.m!==mood){$('hdeco').dataset.m=mood;$('hdeco').innerHTML=MASCOT(mood)+'<i style="left:-6px;top:96px;font-size:14px">✨</i><i style="right:14px;top:104px;font-size:13px">💗</i>'}
+  $('head').textContent=g0.length?`今天有 ${g0.length} 件事`:doneToday?'今天都做完了 🎉':'今天沒有待辦';
+  $('sum').textContent=!g0.length&&doneToday?'好棒！去喝杯飲料休息一下吧～'+(all.length?` 之後還有 ${all.length} 件。`:''):!all.length?'點一下下面的麥克風，說出你要做的事。':
     (g0[0]?`最先做：${g0[0].text}。`:`下一件：${all[0].text}（${label(all[0])}）。`)+(urgent?` ${urgent} 件很急。`:'')+(late?` ${late} 件已過期。`:'')+(wk?` 本週還有 ${wk} 件。`:'');
   renderChips();
   const f=prefs.filter||'';const fit=t=>!f||(f==='其他'?(!t.tag||t.tag==='其他'):t.tag===f);
   const open=all.filter(fit),g=[[],[],[]];open.forEach(t=>g[group(t)].push(t));
   const names=['今天','本週','之後'],done=tasks.filter(t=>t.done&&fit(t)).sort((a,b)=>(b.updated||0)-(a.updated||0)).slice(0,10);
-  $('listBody').innerHTML=names.map((n,i)=>`<h2>${n}<small>${g[i].length} 件</small></h2>${g[i].length?g[i].map(card).join(''):`<p class="empty">${i===0?'今天沒有排事情。':'沒有。'}</p>`}`).join('')+
-    (done.length?`<h2>最近完成<small>${done.length} 件</small></h2>`+done.map(card).join(''):'');
+  const em=['🌼','🌿','🌙'];
+  $('listBody').innerHTML=names.map((n,i)=>`<h2>${em[i]} ${n}<small>${g[i].length} 件</small></h2>${g[i].length?g[i].map(card).join(''):i===0?`<div class="empty art">${EMPTYART()}<span>${doneToday?'今天的事都做完了，好好休息 💤':'今天沒有排事情，按下面的麥克風說說看吧'}</span></div>`:'<p class="empty">沒有。</p>'}`).join('')+
+    (done.length?`<h2>🎉 最近完成<small>${done.length} 件</small></h2>`+done.map(card).join(''):'');
   if(!$('viewCal').hidden)renderCal();
 }
 let calM=startOf(new Date());calM.setDate(1);let calSel=ymd(new Date());
@@ -513,7 +597,7 @@ function renderCal(){
     <div class="grid">${WK.map(w=>`<div class="wd">${w}</div>`).join('')}${cells}</div></div>
     <h2>${sel.getMonth()+1}/${sel.getDate()}（${WK[sel.getDay()]}）<small>${sl.length} 件</small></h2>
     ${sl.length?sl.map(t=>`<div class="card" style="grid-template-columns:minmax(0,1fr)"><div><div class="t">${esc(t.text)}</div><div class="meta"><span class="tag u${t.urg}">${t.urg===3?'很急':t.urg===1?'不急':'一般'}</span>${t.time?esc(timeLabel(t.time)):'整天'}${t.rep?` <span class="rep">🔁 ${esc(repLabel(t.rep))}</span>`:''}</div></div></div>`).join(''):'<p class="empty">這天沒有待辦。</p>'}
-    <h2>完成紀錄</h2>
+    <h2>🏆 完成紀錄</h2>
     <div class="stats"><div class="stat"><b>${cnt(sod)}</b><span>今天</span></div><div class="stat"><b>${cnt(sow)}</b><span>這週</span></div><div class="stat"><b>${cnt(som)}</b><span>這個月</span></div></div>
     ${recent.length?`<ul class="hist">${recent.map(h=>{const d=new Date(h.at);return `<li>${esc(h.text)}<span>${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}</span></li>`}).join('')}</ul>`:'<p class="empty">還沒有完成紀錄。</p>'}`;
 }
@@ -524,7 +608,7 @@ $('viewCal').addEventListener('click',e=>{
 });
 $('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;prefs.filter=b.dataset.f;savePrefs();render()});
 function renderChat(){
-  $('viewChat').innerHTML=chat.length?chat.slice(-60).map(c=>`<div class="b ${c.w}">${esc(c.t)}</div>`).join(''):'<p class="empty">按麥克風跟我說話，例如：「我今天要做什麼？」「明天早上十點打給房東」「繳電費改到後天」。</p>';
+  $('viewChat').innerHTML=chat.length?chat.slice(-60).map(c=>`<div class="b ${c.w}">${esc(c.t)}</div>`).join(''):`<div class="empty art">${EMPTYART()}<span>按麥克風跟我說話，例如：「我今天要做什麼？」「明天早上十點打給房東」「繳電費改到後天」。</span></div>`;
   if(!$('viewChat').hidden)scrollTo(0,document.body.scrollHeight);
 }
 function gcal(t){
@@ -542,7 +626,7 @@ $('listBody').addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
   const t=tasks.find(x=>x.id===b.closest('.card').dataset.id);if(!t)return;
   const a=b.dataset.a;
-  if(a==='toggle'){if(t.done)uncomplete(t);else{const nx=complete(t);toast('完成「'+t.text+'」👏'+(nx?' '+nx:''))}}
+  if(a==='toggle'){if(t.done)uncomplete(t);else{confAt(b);const nx=complete(t);toast('完成「'+t.text+'」👏'+(nx?' '+nx:''))}}
   if(a==='later'){snooze(t,'tmr');toast('已延後到明天')}
   if(a==='edit')openEdit(t);
   if(a==='cal')location.href=gcal(t);
@@ -586,7 +670,7 @@ function snooze(t,k){
   else{t.snooze=Date.now()+k*6e4;t.fired=false}
   save(t);render();
 }
-$('aDone').onclick=()=>{const t=ringing;stopRing();if(t){const nx=complete(t);toast('完成「'+t.text+'」👏'+(nx?' '+nx:''))}};
+$('aDone').onclick=()=>{const t=ringing;stopRing();if(t){confAt($('mic'));const nx=complete(t);toast('完成「'+t.text+'」👏'+(nx?' '+nx:''))}};
 $('a10').onclick=()=>{const t=ringing;stopRing();t&&snooze(t,10)};
 $('a60').onclick=()=>{const t=ringing;stopRing();t&&snooze(t,60)};
 $('aTmr').onclick=()=>{const t=ringing;stopRing();t&&snooze(t,'tmr')};
@@ -629,8 +713,9 @@ $('typeForm').addEventListener('submit',e=>{e.preventDefault();const v=$('typeIn
 $('readBtn').onclick=()=>{const m=brief('today');$('live').textContent=m;say(m)};
 
 /* ---------- settings + backup ---------- */
-$('setBtn').onclick=()=>{$('rateSel').value=String(prefs.rate||1);$('briefT').value=prefs.briefT||'08:00';$('briefOn').checked=!!prefs.briefOn;$('advOn').checked=!!prefs.adv;$('bakTxt').value='';$('set').classList.add('show')};
+$('setBtn').onclick=()=>{$('skinSel').value=prefs.skin||'peach';$('rateSel').value=String(prefs.rate||1);$('briefT').value=prefs.briefT||'08:00';$('briefOn').checked=!!prefs.briefOn;$('advOn').checked=!!prefs.adv;$('bakTxt').value='';$('set').classList.add('show')};
 $('setClose').onclick=()=>{prefs.rate=+$('rateSel').value;prefs.briefT=$('briefT').value||'08:00';prefs.briefOn=$('briefOn').checked;prefs.adv=$('advOn').checked;savePrefs();$('set').classList.remove('show');toast(prefs.briefOn?'每天 '+prefs.briefT+' 會有晨報':'設定已儲存')};
+$('skinSel').onchange=()=>{prefs.skin=$('skinSel').value;document.documentElement.dataset.skin=prefs.skin;savePrefs()};
 $('rateSel').onchange=()=>{prefs.rate=+$('rateSel').value;say('這是新的語速。')};
 const backup=()=>JSON.stringify({app:'voiceTodo',v:2,tasks,hist});
 $('bakCopy').onclick=async()=>{const v=backup();$('bakTxt').value=v;
