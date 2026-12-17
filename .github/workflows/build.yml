@@ -34,7 +34,10 @@ jobs:
           VERSION_NAME: 1.0.${{ github.run_number }}
         run: |
           set -o pipefail
-          if [ -z "$KEYSTORE_BASE64" ]; then echo "MISSING SECRET KEYSTORE_BASE64" | tee -a $RUNNER_TEMP/build.log; exit 1; fi
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            (cd android && chmod +x gradlew && ./gradlew --no-daemon assembleRelease 2>&1 | tail -n 60 | tee -a $RUNNER_TEMP/build.log)
+            echo "UNSIGNED BUILD DONE; MISSING SECRET KEYSTORE_BASE64" | tee -a $RUNNER_TEMP/build.log; exit 1
+          fi
           echo "$KEYSTORE_BASE64" | base64 -d > $RUNNER_TEMP/release.jks
           export KEYSTORE_FILE=$RUNNER_TEMP/release.jks
           cd android && chmod +x gradlew && ./gradlew --no-daemon assembleRelease 2>&1 | tee -a $RUNNER_TEMP/build.log
