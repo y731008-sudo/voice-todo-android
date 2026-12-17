@@ -230,8 +230,8 @@ h1,.sum,.date{padding-right:100px}
   <input id="pitchIn" type="range" min="0.6" max="1.6" step="0.1" value="1" style="padding:0;accent-color:var(--red)">
   <label for="rateSel">朗讀語速</label>
   <select id="rateSel"><option value="0.8">慢</option><option value="1" selected>正常</option><option value="1.25">快</option></select>
-  <div class="brow"><button id="ttsTry">🔊 試聽聲音</button></div>
-  <p class="ring" style="margin-top:8px">想要更多聲音：到手機 設定 > 一般管理 > 文字轉語音，可以換語音引擎（Google 或三星）或下載更多聲音，回來這裡就會出現。</p>
+  <div class="brow"><button id="ttsTry">🔊 試聽聲音</button><button id="ttsMore">⬇️ 下載更多聲音</button></div>
+  <p class="ring" style="margin-top:8px">按「下載更多聲音」會打開手機的語音下載畫面：找到「中文（台灣）」，按下載圖示，等它下載完再回來，新的聲音就會出現在上面的選單。</p>
   <label for="sndSel">一般提醒鈴聲</label>
   <div class="sndrow"><select id="sndSel"></select><button id="sndTry" aria-label="試聽一般提醒鈴聲">▶</button></div>
   <label for="usndSel">很急提醒鈴聲</label>
@@ -755,6 +755,9 @@ async function loadVoices(){
 }
 loadVoices();if('speechSynthesis' in window&&!TTS)speechSynthesis.onvoiceschanged=loadVoices;
 $('pitchIn').oninput=pitchLbl;
+let wantVoices=false;
+$('ttsMore').onclick=async()=>{if(!TTS){toast('請在手機 App 裡使用');return}try{wantVoices=true;await TTS.openInstall()}catch(e){toast('打不開下載畫面，請到 設定 > 一般管理 > 文字轉語音')}};
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&wantVoices){wantVoices=false;await loadVoices();if($('set').classList.contains('show')){const keep={v:$('voiceSel').value};fillSettings();$('voiceSel').value=keep.v;toast('找到 '+voiceList().length+' 個中文聲音')}}});
 $('ttsTry').onclick=()=>{prefs.voice=$('voiceSel').value;prefs.pitch=+$('pitchIn').value;prefs.rate=+$('rateSel').value;say('你好，我是語音待辦，今天也一起加油喔！')};
 $('sndTry').onclick=()=>playSnd($('sndSel').value,false);
 $('usndTry').onclick=()=>playSnd($('usndSel').value,false);
