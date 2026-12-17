@@ -283,7 +283,7 @@ const confAt=el=>{const r=el.getBoundingClientRect();confetti(r.x+r.width/2,r.y+
 function greet(){const h=new Date().getHours();return h<5?'晚安，辛苦了':h<11?'早安呀～':h<14?'午安～':h<18?'下午好～':h<22?'晚上好～':'晚安，辛苦了'}
 
 const N8=window.Native||{};
-const LN=N8.isNative?N8.LocalNotifications:null,SR=N8.isNative?N8.SpeechRecognition:null,TTS=N8.isNative?N8.TextToSpeech:null,APP=N8.isNative?N8.App:null;
+const LN=N8.isNative?N8.LocalNotifications:null,SR=N8.isNative?N8.SpeechRecognition:null,TTS=N8.isNative?N8.TextToSpeech:null,APP=N8.isNative?N8.App:null,VT=N8.isNative?N8.VoiceTTS:null;
 
 let tasks=[],chat=[],hist=[],audio=null;
 const LS='voiceTodo.v1',LH='voiceTodo.hist';
@@ -469,7 +469,8 @@ function uncomplete(t){t.done=false;t.doneAt=null;const i=hist.map(h=>h.text).la
 
 /* ---------- speech out ---------- */
 async function say(text){
-  if(TTS){try{await TTS.stop().catch(()=>{});const o={text,lang:'zh-TW',rate:+(prefs.rate||1),pitch:+(prefs.pitch||1),volume:1,category:'playback'};const vi=voices.findIndex(v=>v.voiceURI===prefs.voice);if(vi>=0){o.voice=vi;o.lang=voices[vi].lang}await TTS.speak(o);return}catch(e){}}
+  if(TTS){try{await TTS.stop().catch(()=>{});if(VT&&prefs.voice&&prefs.voice.includes('|')){const[engine,voice]=prefs.voice.split('|');try{await VT.stop();await VT.speak({engine,voice,text,rate:+(prefs.rate||1),pitch:+(prefs.pitch||1)});return}catch(e){}}
+    await TTS.speak({text,lang:'zh-TW',rate:+(prefs.rate||1),pitch:+(prefs.pitch||1),volume:1,category:'playback'});return}catch(e){}}
   try{if('speechSynthesis' in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='zh-TW';u.rate=+(prefs.rate||1);u.pitch=+(prefs.pitch||1);const wv=speechSynthesis.getVoices().find(v=>v.voiceURI===prefs.voice);if(wv)u.voice=wv;speechSynthesis.speak(u)}}catch(e){}
 }
 function reply(me,ai,speak=true){
@@ -712,7 +713,7 @@ async function micDown(){
   if(listening){stopMic();return}
   if(!SR){$('typeIn').focus();toast('這裡無法使用語音輸入，請用打字');return}
   try{
-    if(TTS)TTS.stop().catch(()=>{});
+    if(TTS)TTS.stop().catch(()=>{});if(VT)VT.stop().catch(()=>{});
     let p=await SR.checkPermissions();
     if(p.speechRecognition!=='granted')p=await SR.requestPermissions();
     if(p.speechRecognition!=='granted'){toast('需要麥克風權限，請到 設定 > 應用程式 > 語音待辦 > 權限 打開麥克風');return}
@@ -746,17 +747,24 @@ function pitchLbl(){const v=+$('pitchIn').value;$('pitchV').textContent=v<0.85?'
 function voiceList(){
   const place=l=>/TW|Hant/i.test(l)?'台灣':/HK|yue/i.test(l)?'香港':/CN|Hans/i.test(l)?'中國':'';
   const zh=voices.filter(v=>/^(zh|cmn|yue)/i.test(v.lang||'')||/^(zh|cmn|yue)/i.test(v.voiceURI||''));
-  const cnt={};
-  return zh.sort((a,b)=>(place(b.lang)==='台灣')-(place(a.lang)==='台灣')).map(v=>{const p=place(v.lang)||'中文';cnt[p]=(cnt[p]||0)+1;
-    const net=v.localService===false||/network/i.test(v.voiceURI);return{uri:v.voiceURI,name:`${p}口音・聲音 ${cnt[p]}${net?'（需網路）':''}`}});
+  const cnt={},eg=v=>!v.elabel?'':/google/i.test(v.engine+v.elabel)?'Google':/samsung/i.test(v.engine+v.elabel)?'三星':v.elabel;
+  const rank=v=>(place(v.lang||v.country)==='台灣'?0:2)+(v.network?1:0);
+  return zh.sort((a,b)=>rank(a)-rank(b)).map(v=>{const p=place(v.lang+'-'+(v.country||''))||'中文',e=eg(v),k=e+p;cnt[k]=(cnt[k]||0)+1;
+    const net=v.network||v.localService===false||/network/i.test(v.voiceURI);return{uri:v.voiceURI,name:`${e?e+'・':''}${p}口音・聲音 ${cnt[k]}${net?'（需網路）':''}`}});
 }
 async function loadVoices(){
-  try{if(TTS){const r=await TTS.getSupportedVoices();voices=r.voices||[]}else if('speechSynthesis' in window){voices=speechSynthesis.getVoices().map(v=>({voiceURI:v.voiceURI,lang:v.lang,localService:v.localService}))}}catch(e){}
+  try{if(VT){const out=[];const es=(await VT.engines()).engines||[];
+      for(const e of es){try{const r=await VT.voices({engine:e.name});(r.voices||[]).forEach(v=>out.push({voiceURI:e.name+'|'+v.name,engine:e.name,elabel:e.label,lang:v.lang,country:v.country,network:v.network}))}catch(x){}}
+      voices=out}
+    else if(TTS){const r=await TTS.getSupportedVoices();voices=r.voices||[]}else if('speechSynthesis' in window){voices=speechSynthesis.getVoices().map(v=>({voiceURI:v.voiceURI,lang:v.lang,localService:v.localService}))}}catch(e){}
 }
 loadVoices();if('speechSynthesis' in window&&!TTS)speechSynthesis.onvoiceschanged=loadVoices;
 $('pitchIn').oninput=pitchLbl;
 let wantVoices=false;
-$('ttsMore').onclick=async()=>{if(!TTS){toast('請在手機 App 裡使用');return}try{wantVoices=true;await TTS.openInstall()}catch(e){toast('打不開下載畫面，請到 設定 > 一般管理 > 文字轉語音')}};
+$('ttsMore').onclick=async()=>{if(!VT){toast('請在手機 App 裡使用');return}
+  try{let eng='com.google.android.tts';try{const es=(await VT.engines()).engines||[];if(!es.some(e=>e.name===eng)&&es[0])eng=es[0].name}catch(x){}
+    wantVoices=true;const r=await VT.openInstall({engine:eng});if(!r.opened){wantVoices=false;toast('打不開下載畫面，請到 設定 > 一般管理 > 文字轉語音')}}
+  catch(e){toast('打不開下載畫面，請到 設定 > 一般管理 > 文字轉語音')}};
 document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&wantVoices){wantVoices=false;await loadVoices();if($('set').classList.contains('show')){const keep={v:$('voiceSel').value};fillSettings();$('voiceSel').value=keep.v;toast('找到 '+voiceList().length+' 個中文聲音')}}});
 $('ttsTry').onclick=()=>{prefs.voice=$('voiceSel').value;prefs.pitch=+$('pitchIn').value;prefs.rate=+$('rateSel').value;say('你好，我是語音待辦，今天也一起加油喔！')};
 $('sndTry').onclick=()=>playSnd($('sndSel').value,false);
