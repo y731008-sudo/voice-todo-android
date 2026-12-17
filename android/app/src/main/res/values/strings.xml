@@ -4,4 +4,7 @@
     <string name="title_activity_main">語音待辦</string>
     <string name="package_name">tw.vicky.voicetodo</string>
     <string name="custom_url_scheme">tw.vicky.voicetodo</string>
+    <string name="widget_desc">按一下直接用說的新增待辦</string>
+    <string name="sc_mic">說一件待辦</string>
+    <string name="sc_today">今天要做什麼</string>
 </resources>

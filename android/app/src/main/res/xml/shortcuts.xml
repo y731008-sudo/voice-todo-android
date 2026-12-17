@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="mic" android:enabled="true" android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/sc_mic" android:shortcutLongLabel="@string/sc_mic">
+        <intent android:action="android.intent.action.VIEW" android:data="voicetodo://mic"
+            android:targetPackage="tw.vicky.voicetodo" android:targetClass="tw.vicky.voicetodo.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="today" android:enabled="true" android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/sc_today" android:shortcutLongLabel="@string/sc_today">
+        <intent android:action="android.intent.action.VIEW" android:data="voicetodo://today"
+            android:targetPackage="tw.vicky.voicetodo" android:targetClass="tw.vicky.voicetodo.MainActivity" />
+    </shortcut>
+</shortcuts>

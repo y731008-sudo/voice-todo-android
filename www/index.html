@@ -70,6 +70,30 @@ h2 small{font-size:14px;color:var(--soft);font-weight:500}
 .ring{font-size:15px;color:var(--soft);margin:0 0 4px}
 .toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:40;display:none;max-width:90%}
 .note{font-size:13px;color:var(--soft);margin:24px 0 0}
+[hidden]{display:none!important}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:12px 0 2px;scrollbar-width:none}
+.chips button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 14px;min-height:38px;font-weight:700;white-space:nowrap;color:var(--soft)}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tg{border-radius:999px;padding:1px 9px;font-size:13px;font-weight:700;background:light-dark(#e7f2ef,#1d332d);color:var(--calm)}
+.rep{font-size:13px;color:var(--calm);font-weight:700}
+.cal{margin-top:12px}
+.calh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.calh b{font-size:19px}
+.calh button{border:1px solid var(--line);background:var(--bg);border-radius:10px;min-width:44px;min-height:40px;font-size:18px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.grid .wd{text-align:center;font-size:13px;color:var(--soft);padding:2px 0}
+.grid button{border:0;background:var(--card);border-radius:10px;min-height:48px;padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:15px}
+.grid button.out{visibility:hidden}
+.grid button.today{outline:2px solid var(--red)}
+.grid button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.dots{display:flex;gap:2px;height:6px}.dots i{width:6px;height:6px;border-radius:50%;background:var(--red)}.dots i.n{background:var(--soft)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+.stat{background:var(--card);border-radius:14px;padding:10px;text-align:center}
+.stat b{display:block;font-size:26px;line-height:1.2}.stat span{font-size:13px;color:var(--soft)}
+.hist{list-style:none;padding:0;margin:0}.hist li{padding:8px 2px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+.hist li span{color:var(--soft);font-size:14px;white-space:nowrap}
+.row{display:flex;align-items:center;gap:10px;margin-top:10px}.row input[type=checkbox]{width:22px;height:22px;min-height:0}
+.help{font-size:14px;color:var(--soft);background:var(--card);border-radius:12px;padding:10px 12px;margin:12px 0 0;white-space:pre-line}
 </style>
 </head>
 <body>
@@ -79,17 +103,18 @@ h2 small{font-size:14px;color:var(--soft);font-weight:500}
   <p class="sum" id="sum">點一下下面的麥克風，說出你要做的事。</p>
   <div class="hrow">
     <button class="pill" id="readBtn">🔊 唸給我聽</button>
-    <select class="pill ghost" id="rateSel" aria-label="朗讀語速"><option value="0.8">慢</option><option value="1" selected>正常</option><option value="1.25">快</option></select>
     <button class="pill ghost" id="notiBtn">開啟提醒</button>
-    <button class="pill ghost" id="bakBtn">備份</button>
+    <button class="pill ghost" id="setBtn">⚙️ 設定</button>
   </div>
 </div></header>
 <nav class="wrap" role="tablist">
-  <button role="tab" id="tabList" aria-selected="true">待辦清單</button>
+  <button role="tab" id="tabList" aria-selected="true">待辦</button>
+  <button role="tab" id="tabCal" aria-selected="false">月曆</button>
   <button role="tab" id="tabChat" aria-selected="false">對話</button>
 </nav>
 <main class="wrap">
-  <section id="viewList"></section>
+  <section id="viewList"><div class="chips" id="chips"></div><div id="listBody"></div></section>
+  <section id="viewCal" hidden></section>
   <section id="viewChat" class="chat" hidden></section>
   <p class="note" id="store">資料存在這支手機上。</p>
 </main>
@@ -123,17 +148,36 @@ h2 small{font-size:14px;color:var(--soft);font-weight:500}
   <label for="eTime">時間（不填就是整天）</label><input id="eTime" type="time">
   <label>緊急程度</label>
   <div class="seg" id="eUrg"><button type="button" data-u="3">很急</button><button type="button" data-u="2">一般</button><button type="button" data-u="1">不急</button></div>
+  <label for="eTag">分類</label>
+  <select id="eTag"><option value="">未分類</option><option>工作</option><option>家裡</option><option>採購</option><option>其他</option></select>
+  <label for="eRep">重複</label>
+  <select id="eRep"><option value="">不重複</option><option value="day">每天</option><option value="wkday">每個工作天（週一到週五）</option><option value="week">每週（同一天）</option><option value="month">每月（同一天）</option></select>
   <div class="brow"><button type="button" id="eDel">刪除</button><button type="button" id="eCancel">取消</button><button class="go">儲存</button></div>
 </form></div>
-<div class="alarm" id="bak"><div class="box">
-  <h3>備份與還原</h3>
-  <p class="ring">待辦只存在這支手機。換手機或重裝前，先按「複製備份」，把文字貼到 LINE 記事本或備忘錄保存。要還原時，把那段文字貼回下面，再按「還原」。</p>
-  <textarea id="bakTxt" rows="6" style="width:100%;font-size:14px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);margin-top:8px"></textarea>
-  <div class="brow"><button id="bakCopy" class="go">複製備份</button><button id="bakLoad">還原</button><button id="bakClose">關閉</button></div>
+
+<div class="alarm" id="set"><div class="box">
+  <h3>設定</h3>
+  <label for="rateSel">朗讀語速</label>
+  <select id="rateSel"><option value="0.8">慢</option><option value="1" selected>正常</option><option value="1.25">快</option></select>
+  <label for="briefT">每日晨報時間</label>
+  <input id="briefT" type="time">
+  <div class="row"><input type="checkbox" id="briefOn"><label for="briefOn" style="margin:0">每天早上跳通知，點開就唸今天要做的事</label></div>
+  <div class="row"><input type="checkbox" id="advOn"><label for="advOn" style="margin:0">很急的事提前提醒（前一天晚上 9 點、當天提前 30 分鐘）</label></div>
+  <p class="help">可以這樣說：
+・明天下午三點回客戶信，很急
+・明天要繳電費、回客戶信、買牛奶
+・每週一早上九點倒垃圾／每月 5 號繳卡費
+・繳電費改到後天下午兩點／延後一小時
+・繳電費改成很急／刪掉繳電費
+・繳電費做完了／今天要做什麼？</p>
+  <h3 style="margin-top:18px">備份與還原</h3>
+  <p class="ring">待辦只存在這支手機。換手機或重裝前，先按「複製備份」，把文字貼到記事本保存。要還原時，把那段文字貼回下面，再按「還原」。</p>
+  <textarea id="bakTxt" rows="4" style="width:100%;font-size:14px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);margin-top:8px"></textarea>
+  <div class="brow"><button id="bakCopy">複製備份</button><button id="bakLoad">還原</button></div>
+  <div class="brow"><button id="setClose" class="go">完成</button></div>
 </div></div>
 <div class="toast" id="toast"></div>
 <script src="native.js"></script>
-
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -144,24 +188,44 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const startOf=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
 const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const parseYmd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const TAGS=['工作','家裡','採購','其他'];
 
-let tasks=[],chat=[],audio=null;
-const N8=window.Native||{};const LN=N8.isNative?N8.LocalNotifications:null,SR=N8.isNative?N8.SpeechRecognition:null,TTS=N8.isNative?N8.TextToSpeech:null;
-const LS='voiceTodo.v1';
+const N8=window.Native||{};
+const LN=N8.isNative?N8.LocalNotifications:null,SR=N8.isNative?N8.SpeechRecognition:null,TTS=N8.isNative?N8.TextToSpeech:null,APP=N8.isNative?N8.App:null;
+
+let tasks=[],chat=[],hist=[],audio=null;
+const LS='voiceTodo.v1',LH='voiceTodo.hist';
 const SEED=[{id:'tmxrg1xqpaf41',text:'查福隆的320近綠色訂單',date:'2026-12-18',time:null,urg:2,done:false,created:1797504978193,updated:1797504978193,fired:false,snooze:null}];
 try{const c=JSON.parse(localStorage.getItem(LS)||'null');if(c){tasks=c.tasks||[];chat=c.chat||[]}else{tasks=SEED.slice()}}catch(e){}
-const cache=()=>{try{localStorage.setItem(LS,JSON.stringify({tasks,chat:chat.slice(-60)}))}catch(e){};plan()};
+try{hist=JSON.parse(localStorage.getItem(LH)||'[]')}catch(e){}
+const cache=()=>{try{localStorage.setItem(LS,JSON.stringify({tasks,chat:chat.slice(-60)}));localStorage.setItem(LH,JSON.stringify(hist.slice(-500)))}catch(e){};plan()};
+const prefs=(()=>{try{return JSON.parse(localStorage.getItem('voiceTodo.prefs')||'{}')}catch(e){return{}}})();
+if(prefs.briefOn===undefined){prefs.briefOn=true;prefs.briefT='08:00';prefs.adv=true}
+function savePrefs(){try{localStorage.setItem('voiceTodo.prefs',JSON.stringify(prefs))}catch(e){};plan()}
 
 /* ---------- time helpers ---------- */
 const dueAt=t=>t.date?(t.time?new Date(t.date+'T'+t.time):parseYmd(t.date)):null;
 const effAt=t=>t.snooze?new Date(t.snooze):dueAt(t);
+function dayLabel(d){
+  const today=startOf(new Date()),diff=Math.round((startOf(d)-today)/864e5);
+  return diff===0?'今天':diff===1?'明天':diff===2?'後天':diff===-1?'昨天':(d.getMonth()+1)+'/'+d.getDate()+'（'+WK[d.getDay()]+'）';
+}
+const timeLabel=tm=>{const[h,m]=tm.split(':').map(Number);return (h<6?'凌晨':h<12?'上午':h<13?'中午':h<18?'下午':'晚上')+' '+(h%12||12)+(m?':'+pad(m):' 點')};
 function label(t){
   if(!t.date)return '沒有期限';
-  const d=parseYmd(t.date),today=startOf(new Date()),diff=Math.round((d-today)/864e5);
-  let s=diff===0?'今天':diff===1?'明天':diff===2?'後天':diff===-1?'昨天':(d.getMonth()+1)+'/'+d.getDate()+'（'+WK[d.getDay()]+'）';
-  if(t.time){const[h,m]=t.time.split(':').map(Number);s+=' '+(h<12?'上午':'下午')+' '+(h%12||12)+(m?':'+pad(m):' 點')}
+  let s=dayLabel(parseYmd(t.date));
+  if(t.time)s+=' '+timeLabel(t.time);
   return s;
 }
+function repLabel(r){if(!r)return '';return r.k==='day'?'每天':r.k==='wkday'?'每個工作天':r.k==='week'?'每週'+WK[r.w]:r.k==='month'?'每月 '+r.d+' 號':''}
+function repMatch(r,d){
+  if(r.k==='day')return true;
+  if(r.k==='wkday')return d.getDay()>=1&&d.getDay()<=5;
+  if(r.k==='week')return d.getDay()===r.w;
+  if(r.k==='month'){const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();return d.getDate()===Math.min(r.d,last)}
+  return false;
+}
+function repNext(r,from,includeFrom){let d=startOf(from);if(!includeFrom)d=addDays(d,1);for(let i=0;i<400;i++){if(repMatch(r,d))return d;d=addDays(d,1)}return null}
 function isLate(t){const d=dueAt(t);if(!d||t.done)return false;return t.time?d<new Date():d<startOf(new Date())}
 function group(t){
   const d=dueAt(t),today=startOf(new Date());
@@ -169,109 +233,233 @@ function group(t){
   const diff=Math.floor((startOf(d)-today)/864e5);
   return diff<=0?0:diff<7?1:2;
 }
-function score(t){
-  const d=dueAt(t);const hrs=d?(d-Date.now())/36e5:24*14;
-  return (isLate(t)?-1e6:0)+hrs-(t.urg-2)*20;
-}
+function score(t){const d=dueAt(t);const hrs=d?(d-Date.now())/36e5:24*14;return (isLate(t)?-1e6:0)+hrs-(t.urg-2)*20}
 const sorted=()=>tasks.filter(t=>!t.done).sort((a,b)=>score(a)-score(b));
 
 /* ---------- local Chinese parser ---------- */
-const CN={零:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10};
+const CN={零:0,〇:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10};
 function cnum(s){if(/^\d+$/.test(s))return+s;if(s.includes('十')){const[a,b]=s.split('十');return(a?CN[a]:1)*10+(b?CN[b]:0)}return CN[s]??NaN}
-const N='[0-9零一二兩三四五六七八九十]+';
-function localParse(raw){
-  let s=raw.trim(),now=new Date(),date=null,time=null,urg=2;
+const N='[0-9零〇一二兩三四五六七八九十]+';
+const URG3=/(很急|非常急|超急|緊急|急件|馬上|立刻|趕快|很重要|重要|急)/,URG1=/(不急|有空再|有空|慢慢來|之後再說|不重要)/;
+const TAGRE=/(?:分類|類別|標籤)\s*(?:是|為|到|成|放)?\s*(工作|家裡|家庭|採購|購物|其他)/;
+const normTag=s=>s==='家庭'?'家裡':s==='購物'?'採購':s;
+function autoTag(s){
+  if(/買|採購|購物|超市|全聯|好市多|訂購|補貨/.test(s))return '採購';
+  if(/客戶|會議|開會|報告|訂單|公司|老闆|報價|同事|廠商|出貨|發票|簡報|合約|上班/.test(s))return '工作';
+  if(/家|繳|水費|電費|瓦斯|打掃|倒垃圾|小孩|洗衣|煮|房東|房租|媽|爸|老公|老婆/.test(s))return '家裡';
+  return null;
+}
+/* parse one phrase. base = context date for inheritance */
+function parseOne(raw){
+  let s=raw.trim(),now=new Date(),date=null,time=null,urg=null,rep=null,tag=null;
   const cut=re=>{const m=s.match(re);if(m)s=s.replace(m[0],' ');return m};
   let m;
-  if(m=cut(/(不急|有空再|有空|慢慢來|之後再說|不重要)/))urg=1;
-  else if(m=cut(/(很急|非常急|超急|緊急|急件|馬上|立刻|趕快|很重要|重要|急)/))urg=3;
+  if(m=cut(TAGRE))tag=normTag(m[1]);
+  if(m=cut(URG1))urg=1;else if(m=cut(URG3))urg=3;
+  if(m=cut(/每(?:個)?工作天|平日每天|每個?平日/))rep={k:'wkday'};
+  else if(m=cut(/每天|每日|天天/))rep={k:'day'};
+  else if(m=cut(/每(?:個)?(?:週|周|星期|禮拜)([一二三四五六日天1-7])/)){let w='日天一二三四五六'.indexOf(m[1]);w=w<=1?0:w-1;if(/[1-7]/.test(m[1]))w=+m[1]%7;rep={k:'week',w}}
+  else if(m=cut(new RegExp('每(?:個)?月('+N+')(?:號|日)?'))){const d=cnum(m[1]);if(d>=1&&d<=31)rep={k:'month',d}}
+  if(!rep){
   if(m=cut(/大後天/))date=addDays(now,3);
   else if(m=cut(/後天/))date=addDays(now,2);
-  else if(m=cut(/明天|明日/))date=addDays(now,1);
+  else if(m=cut(/明天|明日|明早|明晚/))date=addDays(now,1);
   else if(m=cut(/今天|今日|今晚|今早/))date=now;
   else if(m=cut(new RegExp('(下下|下個?|這個?|本)?(?:週|周|星期|禮拜)([一二三四五六日天1-7])'))){
     let w='日天一二三四五六'.indexOf(m[2]);w=w<=1?0:w-1;if(/[1-7]/.test(m[2]))w=+m[2]%7;
     let base=startOf(now),cur=base.getDay(),diff=(w-cur+7)%7;
     if(m[1]&&m[1].startsWith('下下'))diff=(w===0?7:w)-(cur===0?7:cur)+14;
     else if(m[1]&&m[1].startsWith('下'))diff=(w===0?7:w)-(cur===0?7:cur)+7;
-    else if(diff===0&&!m[1])diff=0;
     date=addDays(base,diff);
   }else if(m=cut(new RegExp('(?:('+N+')月)?('+N+')(?:日|號)'))){
     const mo=m[1]?cnum(m[1])-1:now.getMonth(),da=cnum(m[2]);
     date=new Date(now.getFullYear(),mo,da);if(date<startOf(now))date.setFullYear(date.getFullYear()+1);
   }else if(m=cut(/(\d{1,2})\/(\d{1,2})/)){date=new Date(now.getFullYear(),+m[1]-1,+m[2]);if(date<startOf(now))date.setFullYear(date.getFullYear()+1)}
-  const pm=s.match(/(早上|上午|中午|下午|傍晚|晚上|今晚|半夜|凌晨)/);if(pm)s=s.replace(pm[0],' ');
+  }
+  const pm=s.match(/(早上|上午|中午|下午|傍晚|晚上|今晚|明晚|明早|半夜|凌晨)/);if(pm)s=s.replace(pm[0],' ');
+  const pmw=pm?.[1]||(/今晚|明晚/.test(raw)?'晚上':/明早/.test(raw)?'早上':'');
   if(m=cut(new RegExp('('+N+')[點:：]('+N+'分?|半)?'))){
     let h=cnum(m[1]),mi=m[2]?(m[2]==='半'?30:cnum(m[2].replace('分',''))):0;
-    const p=pm?.[1]||(/今晚/.test(raw)?'晚上':'');
-    if(/下午|傍晚|晚上|今晚/.test(p)&&h<12)h+=12;else if(p==='中午'&&h<6)h+=12;else if(!p&&h>=1&&h<=6)h+=12;
+    if(/下午|傍晚|晚上|今晚|明晚/.test(pmw)&&h<12)h+=12;else if(pmw==='中午'&&h<6)h+=12;else if(!pmw&&h>=1&&h<=6)h+=12;
     if(!isNaN(h)&&!isNaN(mi)&&h<24&&mi<60)time=pad(h)+':'+pad(mi);
-    if(!date)date=new Date(now);
-    if(time&&ymd(date)===ymd(now)&&new Date(ymd(date)+'T'+time)<now&&!/今天|今晚/.test(raw))date=addDays(date,1);
-  }else if(pm&&date){time={早上:'09:00',上午:'10:00',中午:'12:00',下午:'15:00',傍晚:'17:30',晚上:'20:00',今晚:'20:00',凌晨:'06:00',半夜:'23:30'}[pm[1]]}
-  cut(/之前|以前|前/);
-  s=s.replace(/[，,。\s]+/g,' ').trim().replace(/^(提醒我|幫我記|記得|我要|要|幫我|\s)+/,'').replace(/[，,。\s]+/g,' ').replace(/^(的|要)\s*/,'').trim();
-  return[{text:s||raw.trim(),date:date?ymd(date):null,time,urg}];
+  }else if(pmw){time={早上:'09:00',上午:'10:00',中午:'12:00',下午:'15:00',傍晚:'17:30',晚上:'20:00',今晚:'20:00',明晚:'20:00',明早:'09:00',凌晨:'06:00',半夜:'23:30'}[pmw]}
+  cut(/之前|以前/);
+  s=s.replace(/[，,。\s]+/g,' ').trim().replace(/^(提醒我|幫我記|記得|我要|還要|要|幫我|然後|\s)+/,'').replace(/[，,。\s]+/g,' ').replace(/^(的|要)\s*/,'').replace(/(要做|要|的)$/,'').trim();
+  return{text:s,date:date?ymd(date):null,time,urg,rep,tag,hasTime:!!time};
+}
+function finalize(p){
+  const now=new Date();
+  if(p.rep){
+    let d=repNext(p.rep,now,true);
+    if(p.time&&ymd(d)===ymd(now)&&new Date(ymd(d)+'T'+p.time)<now)d=repNext(p.rep,now,false);
+    p.date=ymd(d);
+  }else if(p.time&&!p.date){
+    let d=new Date(now);if(new Date(ymd(d)+'T'+p.time)<now)d=addDays(d,1);p.date=ymd(d);
+  }
+  if(!p.tag)p.tag=autoTag(p.text);
+  if(!p.urg)p.urg=2;
+  return p;
+}
+function localParse(raw){
+  const segs=raw.split(/[、，,；;。]|還有|然後|另外|以及/).map(x=>x.trim()).filter(Boolean);
+  const out=[];
+  for(const seg of segs){
+    const p=parseOne(seg);
+    const bareTag=TAGS.concat(['家庭','購物']).includes(seg.replace(/[類的]$/,''))?normTag(seg.replace(/[類的]$/,'')):null;
+    if((!p.text||bareTag)&&out.length){
+      const prev=out[out.length-1];
+      if(bareTag)prev.tag=bareTag;
+      ['date','time','urg','rep','tag'].forEach(k=>{if(p[k]&&!prev[k])prev[k]=p[k]});
+      if(p.urg)prev.urg=p.urg;
+      continue;
+    }
+    if(!p.text)continue;
+    if(out.length){const prev=out[out.length-1];if(!p.date&&!p.time&&!p.rep&&prev.date&&!prev.rep)p.date=prev.date}
+    out.push(p);
+  }
+  if(!out.length)out.push(parseOne(raw.replace(/[、，,；;。]/g,' ')));
+  if(!out[0].text)out[0].text=raw.trim();
+  return out.map(finalize);
 }
 
-/* ---------- Claude-powered understanding (falls back to local) ---------- */
-async function understand(raw){
+/* ---------- finding an existing task by what was said ---------- */
+const clean=s=>s.replace(/^(請|幫我|把|將|我的|我|那個|那件|這個|這件)+/,'').replace(/(那件事|這件事|那個|的事|事情|待辦|這件|那件)$/,'').replace(/[，,。\s]/g,'').trim();
+function bigrams(s){const a=new Set();for(let i=0;i<s.length-1;i++)a.add(s.slice(i,i+2));if(s.length===1)a.add(s);return a}
+function sim(a,b){if(!a||!b)return 0;if(a===b)return 1;if(a.includes(b)||b.includes(a))return .85*Math.min(a.length,b.length)/Math.max(a.length,b.length)+.15;const A=bigrams(a),B=bigrams(b);let n=0;A.forEach(x=>{if(B.has(x))n++});return n/Math.max(1,Math.min(A.size,B.size))*.8}
+function findTask(key,includeDone){
+  const k=clean(key);if(!k)return{hits:[]};
+  const pool=tasks.filter(t=>includeDone||!t.done);
+  const sc=pool.map(t=>({t,s:Math.max(sim(k,t.text.replace(/\s/g,'')),t.text.includes(k)?.9:0)})).filter(x=>x.s>=.45).sort((a,b)=>b.s-a.s);
+  if(!sc.length)return{hits:[]};
+  const top=sc.filter(x=>x.s>=sc[0].s-.05);
+  return{hit:top.length===1?top[0].t:null,hits:top.map(x=>x.t)};
+}
+
+/* ---------- understanding ---------- */
+function understand(raw){
+  const r=raw.replace(/[。！!？?]+$/,'').trim();
   const qRe=/(今天|明天|這週|本週|現在|還有|有什麼|有哪些|要做什麼|該做什麼|做什麼|幾件|清單|待辦呢)/;
-  if(qRe.test(raw)&&/[?？嗎呢]|什麼|哪些|幾件/.test(raw))return{intent:'query',range:/這週|本週|這禮拜/.test(raw)?'week':/全部|所有/.test(raw)?'all':'today'};
-  const dm=raw.match(/(.+?)(做完了|完成了|弄好了|搞定了|好了)$/);
-  if(dm){const k=dm[1].replace(/^(我|已經|把)+/,'').trim();const hit=sorted().find(t=>t.text.includes(k)||k.includes(t.text));if(hit)return{intent:'done',doneIds:[hit.id]}}
+  if(qRe.test(raw)&&/[?？嗎呢]|什麼|哪些|幾件/.test(raw)&&!/改|延|刪/.test(raw))return{intent:'query',range:/明天/.test(raw)?'tomorrow':/這週|本週|這禮拜/.test(raw)?'week':/全部|所有/.test(raw)?'all':'today'};
+  if(/^(唸|念|播)?(晨報|今日摘要)$/.test(r))return{intent:'query',range:'today'};
+  let m;
+  if(m=r.match(/^(?:請|幫我)?(?:刪掉|刪除|取消|移除|拿掉|不要)(.+)$/)||r.match(/^(.+?)(?:不用做了|不做了|取消了|取消掉|刪掉|刪除|不要了)$/))return{intent:'delete',key:m[1]};
+  if(m=r.match(/^(.+?)(?:已經)?(?:做完了|完成了|弄好了|搞定了|處理好了|好了|做好了|辦好了)$/))return{intent:'done',key:m[1].replace(/^(我|已經|把)+/,'')};
+  if(m=r.match(new RegExp('^(.+?)(延後|往後延|延|晚|提前|提早|早)('+N+'|半|一個半)(個)?(分鐘|分|小時|鐘頭|天)$'))){
+    let n=m[3]==='半'?.5:m[3]==='一個半'?1.5:cnum(m[3]);const unit=m[5];
+    let mins=/天/.test(unit)?n*1440:/小時|鐘頭/.test(unit)?n*60:n;if(/提前|提早|早/.test(m[2]))mins=-mins;
+    return{intent:'shift',key:m[1],mins};
+  }
+  if(m=r.match(/^(.+?)(?:改到|改成|改為|改在|換到|換成|移到|挪到|延到|延後到|提前到|調到)(.+)$/))return{intent:'edit',key:m[1],to:m[2]};
+  if(m=r.match(/^(.+?)(?:設成|設為|變成|標成|標為)(.+)$/))return{intent:'edit',key:m[1],to:m[2]};
+  if(m=r.match(/^(.+?)(很急|緊急|不急|一般)$/)){const f=findTask(m[1]);if(f.hit&&clean(m[1])===f.hit.text.replace(/\s/g,''))return{intent:'edit',key:m[1],to:m[2]}}
   return{intent:'add',tasks:localParse(raw)};
 }
 
 /* ---------- storage ---------- */
-async function save(t){
-  t.updated=Date.now();cache();
-}
-async function remove(t){
-  tasks=tasks.filter(x=>x.id!==t.id);cache();render();
-}
+function save(t){t.updated=Date.now();cache()}
+function remove(t){tasks=tasks.filter(x=>x.id!==t.id);cache();render()}
 function addTask(p){
-  const t={id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),text:p.text,date:p.date||null,time:p.time||null,urg:[1,2,3].includes(+p.urg)?+p.urg:2,done:false,created:Date.now(),fired:false,snooze:null};
+  const t={id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),text:p.text,date:p.date||null,time:p.time||null,urg:[1,2,3].includes(+p.urg)?+p.urg:2,tag:p.tag||null,rep:p.rep||null,done:false,created:Date.now(),fired:false,snooze:null};
   tasks.push(t);save(t);render();return t;
 }
+function complete(t){
+  hist.push({text:t.text,at:Date.now(),tag:t.tag||null});
+  if(t.rep){
+    const base=t.date?parseYmd(t.date):new Date();const from=base<startOf(new Date())?addDays(new Date(),-1):base;
+    t.date=ymd(repNext(t.rep,from,false));t.snooze=null;t.fired=false;save(t);render();
+    return '下次是'+label(t);
+  }
+  t.done=true;t.doneAt=Date.now();t.snooze=null;save(t);render();return '';
+}
+function uncomplete(t){t.done=false;t.doneAt=null;const i=hist.map(h=>h.text).lastIndexOf(t.text);if(i>=0)hist.splice(i,1);save(t);render()}
 
 /* ---------- speech out ---------- */
-const prefs=(()=>{try{return JSON.parse(localStorage.getItem('voiceTodo.prefs')||'{}')}catch(e){return{}}})();
-function savePrefs(){try{localStorage.setItem('voiceTodo.prefs',JSON.stringify(prefs))}catch(e){}}
 async function say(text){
   if(TTS){try{await TTS.stop().catch(()=>{});await TTS.speak({text,lang:'zh-TW',rate:+(prefs.rate||1),pitch:1,volume:1,category:'playback'});return}catch(e){}}
-  try{if('speechSynthesis' in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='zh-TW';speechSynthesis.speak(u)}}catch(e){}
+  try{if('speechSynthesis' in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='zh-TW';u.rate=+(prefs.rate||1);speechSynthesis.speak(u)}}catch(e){}
 }
 function reply(me,ai,speak=true){
   if(me)chat.push({w:'me',t:me});chat.push({w:'ai',t:ai});cache();renderChat();
   $('live').textContent=ai;if(speak)say(ai);
 }
+function tasksOn(day){
+  const key=ymd(day),out=[];
+  tasks.forEach(t=>{
+    if(t.done)return;
+    if(t.date===key)out.push(t);
+    else if(t.rep&&t.date&&parseYmd(t.date)<day&&repMatch(t.rep,day))out.push(t);
+  });
+  return out.sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')||b.urg-a.urg);
+}
 function brief(range){
   const open=sorted();
-  const pick=range==='week'?open.filter(t=>group(t)<=1):range==='all'?open:open.filter(t=>group(t)===0);
-  const name=range==='week'?'這週':range==='all'?'目前':'今天';
+  let pick,name;
+  if(range==='tomorrow'){pick=tasksOn(addDays(new Date(),1));name='明天'}
+  else if(range==='week'){pick=open.filter(t=>group(t)<=1);name='這週'}
+  else if(range==='all'){pick=open;name='目前'}
+  else{pick=open.filter(t=>group(t)===0);name='今天'}
   if(!pick.length)return name+'沒有待辦，可以放鬆一下。';
-  const lines=pick.slice(0,6).map((t,i)=>`第${i+1}，${t.text}${t.date?'，'+label(t):''}${t.urg===3?'，很急':''}${isLate(t)?'，已經過期了':''}`);
+  const lines=pick.slice(0,6).map((t,i)=>`第${i+1}，${t.text}${t.date&&range!=='tomorrow'?'，'+label(t):t.time?'，'+timeLabel(t.time):''}${t.urg===3?'，很急':''}${isLate(t)?'，已經過期了':''}`);
   return `${name}有 ${pick.length} 件事。${lines.join('。')}。${pick.length>6?'其餘的請看清單。':''}`;
 }
 
 /* ---------- handle one utterance ---------- */
 let busy=false;
+function which(hits){return '你是說哪一件？'+hits.slice(0,4).map(t=>'「'+t.text+'」').join('、')+'。請用完整名稱再說一次。'}
+function applyEdit(t,to){
+  const p=parseOne(to),changes=[];
+  const urgOnly=/^(改成|改為)?(很急|緊急|重要|不急|一般|普通)$/.test(to.trim());
+  if(urgOnly){t.urg=/不急/.test(to)?1:/一般|普通/.test(to)?2:3;changes.push(t.urg===3?'很急':t.urg===1?'不急':'一般')}
+  else{
+    if(p.tag&&!p.text){t.tag=p.tag;changes.push('分類「'+p.tag+'」')}
+    const bare=to.trim().replace(/類$/,'');
+    if(TAGS.concat(['家庭','購物']).includes(bare)){t.tag=normTag(bare);changes.push('分類「'+t.tag+'」');return changes}
+    if(/^(不重複|不要重複|只要一次)$/.test(to.trim())){t.rep=null;changes.push('不重複');return changes}
+    if(p.rep){t.rep=p.rep;const f=finalize({...p,text:t.text});t.date=f.date;if(p.time)t.time=p.time;t.fired=false;t.snooze=null;changes.push(repLabel(p.rep))}
+    else if(p.date||p.time){
+      if(p.date)t.date=p.date;
+      if(p.time){t.time=p.time;if(!p.date&&!t.date)t.date=finalize({time:p.time,text:''}).date}
+      else if(/整天|不用時間|不要時間/.test(to))t.time=null;
+      t.fired=false;t.snooze=null;changes.push(label(t));
+    }
+    if(p.urg){t.urg=p.urg;changes.push(p.urg===3?'很急':p.urg===1?'不急':'一般')}
+    if(p.text&&!p.date&&!p.time&&!p.rep&&!p.urg&&!p.tag){t.text=p.text;changes.push('「'+p.text+'」')}
+  }
+  return changes;
+}
 async function handle(raw){
   raw=raw.trim();if(!raw||busy)return;busy=true;$('live').textContent='思考中…';
   try{
-    const r=await understand(raw);
-    if(r.intent==='query'){reply(raw,brief(r.range||'today'))}
-    else if(r.intent==='done'&&r.doneIds?.length){
-      const hit=tasks.filter(t=>r.doneIds.includes(t.id));
-      hit.forEach(t=>{t.done=true;save(t)});render();
-      reply(raw,hit.length?'好，已把「'+hit.map(t=>t.text).join('、')+'」標成完成。':'我找不到那件事，可以再說一次嗎？');
-    }else if(r.intent==='add'&&r.tasks?.length){
+    const r=understand(raw);
+    if(r.intent==='query'){reply(raw,brief(r.range||'today'));return}
+    if(r.intent!=='add'){
+      const f=findTask(r.key,false);
+      if(!f.hit){reply(raw,f.hits.length>1?which(f.hits):'我找不到「'+clean(r.key)+'」這件事，可以再說一次嗎？');return}
+      const t=f.hit;
+      if(r.intent==='delete'){remove(t);reply(raw,'好，已刪除「'+t.text+'」。');return}
+      if(r.intent==='done'){const nx=complete(t);reply(raw,'好，已把「'+t.text+'」標成完成。'+(nx?nx+'。':''));return}
+      if(r.intent==='shift'){
+        const whole=r.mins%1440===0;
+        if(!t.time&&!t.snooze){
+          if(!whole){reply(raw,'「'+t.text+'」沒有設定時間，請說要改到幾點，例如「'+t.text+'改到下午三點」。');return}
+          t.date=ymd(addDays(parseYmd(t.date||ymd(new Date())),r.mins/1440));
+        }else{const d=new Date(effAt(t).getTime()+r.mins*6e4);t.date=ymd(d);t.time=pad(d.getHours())+':'+pad(d.getMinutes())}
+        t.snooze=null;t.fired=false;save(t);render();reply(raw,'好，「'+t.text+'」改到'+label(t)+'。');return;
+      }
+      if(r.intent==='edit'){
+        const old=t.text,ch=applyEdit(t,r.to);
+        if(!ch.length){reply(raw,'我不確定要怎麼改，可以說「'+t.text+'改到明天下午三點」、「改成很急」或「改成新的內容」。');return}
+        save(t);render();reply(raw,'好，已把「'+old+'」改成'+ch.join('、')+'。');return;
+      }
+    }
+    if(r.intent==='add'&&r.tasks?.length){
       const added=r.tasks.filter(x=>x&&x.text).map(addTask);
       const top=sorted();
-      const parts=added.map(t=>{const rank=top.indexOf(t)+1;return `「${t.text}」${t.date?'，'+label(t):''}，排在第 ${rank} 順位`});
-      reply(raw,'好，已加入'+parts.join('；')+'。'+(added.some(t=>t.time)?'到時間手機會跳通知提醒你。':''));
-    }else reply(raw,'我沒聽懂，可以說「明天下午三點回客戶信，很急」，或問「今天要做什麼」。');
+      const parts=added.map(t=>{const rank=top.indexOf(t)+1;return `「${t.text}」${t.rep?'，'+repLabel(t.rep):''}${t.date?'，'+label(t):''}${added.length===1?`，排在第 ${rank} 順位`:''}`});
+      reply(raw,(added.length>1?`好，加入 ${added.length} 件：`:'好，已加入')+parts.join('；')+'。'+(added.some(t=>t.time)?'到時間會提醒你。':''));
+      return;
+    }
+    reply(raw,'我沒聽懂，可以說「明天下午三點回客戶信，很急」，或問「今天要做什麼」。');
   }finally{busy=false}
 }
 
@@ -281,63 +469,106 @@ function card(t){
   return `<article class="card${t.done?' done':''}" data-id="${esc(t.id)}">
     <button class="chk" data-a="toggle" aria-label="${t.done?'改回未完成':'標成完成'}">${t.done?'✓':''}</button>
     <div><div class="t">${esc(t.text)}</div>
-      <div class="meta"><span class="tag u${u}">${ul}</span><span class="${late?'late':''}">${late?'已過期・':''}${esc(label(t))}</span>${t.snooze?'<span>・延後到 '+esc(new Date(t.snooze).toTimeString().slice(0,5))+'</span>':''}</div></div>
+      <div class="meta"><span class="tag u${u}">${ul}</span>${t.tag?`<span class="tg">${esc(t.tag)}</span>`:''}<span class="${late?'late':''}">${late?'已過期・':''}${esc(label(t))}</span>${t.rep?`<span class="rep">🔁 ${esc(repLabel(t.rep))}</span>`:''}${t.snooze?'<span>・延後到 '+esc(new Date(t.snooze).toTimeString().slice(0,5))+'</span>':''}</div></div>
     <div class="acts">
       ${t.date&&!t.done?'<button data-a="cal">📅 加到日曆</button>':''}
       ${!t.done?'<button data-a="later">延後</button>':''}
       <button data-a="edit">修改</button>
     </div></article>`;
 }
+function renderChips(){
+  const f=prefs.filter||'';
+  $('chips').innerHTML=['','工作','家裡','採購','其他'].map(x=>`<button data-f="${x}" aria-pressed="${f===x}">${x||'全部'}</button>`).join('');
+}
 function render(){
   const now=new Date();
   $('date').textContent=`${now.getMonth()+1} 月 ${now.getDate()} 日 星期${WK[now.getDay()]}`;
-  const open=sorted(),g=[[],[],[]];open.forEach(t=>g[group(t)].push(t));
-  const late=open.filter(isLate).length,urgent=g[0].filter(t=>t.urg===3).length;
-  $('head').textContent=g[0].length?`今天有 ${g[0].length} 件事`:'今天沒有待辦';
-  $('sum').textContent=!open.length?'點一下下面的麥克風，說出你要做的事，講完再點一下。':
-    (g[0][0]?`最先做：${g[0][0].text}。`:`下一件：${open[0].text}（${label(open[0])}）。`)+(urgent?` ${urgent} 件很急。`:'')+(late?` ${late} 件已過期。`:'')+(g[1].length?` 本週還有 ${g[1].length} 件。`:'');
-  const names=['今天','本週','之後'],done=tasks.filter(t=>t.done).sort((a,b)=>(b.updated||0)-(a.updated||0)).slice(0,10);
-  $('viewList').innerHTML=names.map((n,i)=>`<h2>${n}<small>${g[i].length} 件</small></h2>${g[i].length?g[i].map(card).join(''):`<p class="empty">${i===0?'今天沒有排事情。':'沒有。'}</p>`}`).join('')+
+  const all=sorted(),g0=all.filter(t=>group(t)===0);
+  const late=all.filter(isLate).length,urgent=g0.filter(t=>t.urg===3).length,wk=all.filter(t=>group(t)===1).length;
+  $('head').textContent=g0.length?`今天有 ${g0.length} 件事`:'今天沒有待辦';
+  $('sum').textContent=!all.length?'點一下下面的麥克風，說出你要做的事。':
+    (g0[0]?`最先做：${g0[0].text}。`:`下一件：${all[0].text}（${label(all[0])}）。`)+(urgent?` ${urgent} 件很急。`:'')+(late?` ${late} 件已過期。`:'')+(wk?` 本週還有 ${wk} 件。`:'');
+  renderChips();
+  const f=prefs.filter||'';const fit=t=>!f||(f==='其他'?(!t.tag||t.tag==='其他'):t.tag===f);
+  const open=all.filter(fit),g=[[],[],[]];open.forEach(t=>g[group(t)].push(t));
+  const names=['今天','本週','之後'],done=tasks.filter(t=>t.done&&fit(t)).sort((a,b)=>(b.updated||0)-(a.updated||0)).slice(0,10);
+  $('listBody').innerHTML=names.map((n,i)=>`<h2>${n}<small>${g[i].length} 件</small></h2>${g[i].length?g[i].map(card).join(''):`<p class="empty">${i===0?'今天沒有排事情。':'沒有。'}</p>`}`).join('')+
     (done.length?`<h2>最近完成<small>${done.length} 件</small></h2>`+done.map(card).join(''):'');
+  if(!$('viewCal').hidden)renderCal();
 }
+let calM=startOf(new Date());calM.setDate(1);let calSel=ymd(new Date());
+function renderCal(){
+  const y=calM.getFullYear(),mo=calM.getMonth(),first=new Date(y,mo,1),days=new Date(y,mo+1,0).getDate(),today=ymd(new Date());
+  let cells='';for(let i=0;i<first.getDay();i++)cells+='<button class="out" tabindex="-1" aria-hidden="true"></button>';
+  for(let d=1;d<=days;d++){
+    const day=new Date(y,mo,d),k=ymd(day),list=tasksOn(day);
+    const dots=list.slice(0,3).map(t=>`<i class="${t.urg===3?'':'n'}"></i>`).join('');
+    cells+=`<button data-d="${k}" class="${k===today?'today':''}" aria-pressed="${k===calSel}" aria-label="${mo+1}月${d}日 ${list.length}件">${d}<span class="dots">${dots}</span></button>`;
+  }
+  const sel=parseYmd(calSel),sl=tasksOn(sel);
+  const now=new Date(),sod=startOf(now).getTime(),sow=addDays(startOf(now),-((now.getDay()+6)%7)).getTime(),som=new Date(now.getFullYear(),now.getMonth(),1).getTime();
+  const cnt=from=>hist.filter(h=>h.at>=from).length;
+  const recent=hist.slice(-10).reverse();
+  $('viewCal').innerHTML=`<div class="cal"><div class="calh"><button data-m="-1" aria-label="上個月">‹</button><b>${y} 年 ${mo+1} 月</b><button data-m="1" aria-label="下個月">›</button></div>
+    <div class="grid">${WK.map(w=>`<div class="wd">${w}</div>`).join('')}${cells}</div></div>
+    <h2>${sel.getMonth()+1}/${sel.getDate()}（${WK[sel.getDay()]}）<small>${sl.length} 件</small></h2>
+    ${sl.length?sl.map(t=>`<div class="card" style="grid-template-columns:minmax(0,1fr)"><div><div class="t">${esc(t.text)}</div><div class="meta"><span class="tag u${t.urg}">${t.urg===3?'很急':t.urg===1?'不急':'一般'}</span>${t.time?esc(timeLabel(t.time)):'整天'}${t.rep?` <span class="rep">🔁 ${esc(repLabel(t.rep))}</span>`:''}</div></div></div>`).join(''):'<p class="empty">這天沒有待辦。</p>'}
+    <h2>完成紀錄</h2>
+    <div class="stats"><div class="stat"><b>${cnt(sod)}</b><span>今天</span></div><div class="stat"><b>${cnt(sow)}</b><span>這週</span></div><div class="stat"><b>${cnt(som)}</b><span>這個月</span></div></div>
+    ${recent.length?`<ul class="hist">${recent.map(h=>{const d=new Date(h.at);return `<li>${esc(h.text)}<span>${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}</span></li>`}).join('')}</ul>`:'<p class="empty">還沒有完成紀錄。</p>'}`;
+}
+$('viewCal').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.m){calM=new Date(calM.getFullYear(),calM.getMonth()+ +b.dataset.m,1);renderCal()}
+  else if(b.dataset.d){calSel=b.dataset.d;renderCal()}
+});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;prefs.filter=b.dataset.f;savePrefs();render()});
 function renderChat(){
-  $('viewChat').innerHTML=chat.length?chat.slice(-60).map(c=>`<div class="b ${c.w}">${esc(c.t)}</div>`).join(''):'<p class="empty">按麥克風跟我說話，例如：「我今天要做什麼？」「明天早上十點打給房東」「回客戶信做完了」。</p>';
+  $('viewChat').innerHTML=chat.length?chat.slice(-60).map(c=>`<div class="b ${c.w}">${esc(c.t)}</div>`).join(''):'<p class="empty">按麥克風跟我說話，例如：「我今天要做什麼？」「明天早上十點打給房東」「繳電費改到後天」。</p>';
   if(!$('viewChat').hidden)scrollTo(0,document.body.scrollHeight);
 }
 function gcal(t){
   const d=dueAt(t);let dates;
   if(t.time){const e=new Date(d.getTime()+30*6e4);const f=x=>ymd(x).replace(/-/g,'')+'T'+pad(x.getHours())+pad(x.getMinutes())+'00';dates=f(d)+'/'+f(e)}
   else{dates=t.date.replace(/-/g,'')+'/'+ymd(addDays(d,1)).replace(/-/g,'')}
-  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(t.text)+'&dates='+dates+'&ctz=Asia%2FTaipei&details='+encodeURIComponent('由語音待辦加入');
+  const rr=t.rep?({day:'RRULE:FREQ=DAILY',wkday:'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR',week:'RRULE:FREQ=WEEKLY',month:'RRULE:FREQ=MONTHLY'})[t.rep.k]:'';
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(t.text)+'&dates='+dates+'&ctz=Asia%2FTaipei&details='+encodeURIComponent('由語音待辦加入')+(rr?'&recur='+encodeURIComponent(rr):'');
 }
 function toast(m){const e=$('toast');e.textContent=m;e.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display='none',2600)}
 
 /* ---------- list interactions ---------- */
 let editing=null,eu=2;
-$('viewList').addEventListener('click',e=>{
+$('listBody').addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
   const t=tasks.find(x=>x.id===b.closest('.card').dataset.id);if(!t)return;
   const a=b.dataset.a;
-  if(a==='toggle'){t.done=!t.done;save(t);render();if(t.done)toast('完成「'+t.text+'」👏')}
+  if(a==='toggle'){if(t.done)uncomplete(t);else{const nx=complete(t);toast('完成「'+t.text+'」👏'+(nx?' '+nx:''))}}
   if(a==='later'){snooze(t,'tmr');toast('已延後到明天')}
   if(a==='edit')openEdit(t);
   if(a==='cal')location.href=gcal(t);
 });
-function openEdit(t){editing=t;$('eText').value=t.text;$('eDate').value=t.date||'';$('eTime').value=t.time||'';eu=t.urg;segUpd();$('edit').classList.add('show');$('eText').focus()}
+function openEdit(t){editing=t;$('eText').value=t.text;$('eDate').value=t.date||'';$('eTime').value=t.time||'';eu=t.urg;segUpd();$('eTag').value=t.tag||'';$('eRep').value=t.rep?.k||'';$('edit').classList.add('show')}
 function segUpd(){$('eUrg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.u===eu))}
 $('eUrg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){eu=+b.dataset.u;segUpd()}});
 $('editForm').addEventListener('submit',e=>{e.preventDefault();const t=editing;if(!t)return;
   const nd=$('eDate').value||null,nt=$('eTime').value||null;
   if(nd!==t.date||nt!==t.time){t.fired=false;t.snooze=null}
-  t.text=$('eText').value.trim()||t.text;t.date=nd||(nt?ymd(new Date()):null);t.time=nt;t.urg=eu;save(t);render();$('edit').classList.remove('show')});
+  t.text=$('eText').value.trim()||t.text;t.date=nd||(nt||$('eRep').value?ymd(new Date()):null);t.time=nt;t.urg=eu;t.tag=$('eTag').value||null;
+  const k=$('eRep').value,d=parseYmd(t.date||ymd(new Date()));
+  t.rep=!k?null:k==='week'?{k,w:d.getDay()}:k==='month'?{k,d:d.getDate()}:{k};
+  if(t.rep&&!repMatch(t.rep,d))t.date=ymd(repNext(t.rep,d,true));
+  save(t);render();$('edit').classList.remove('show')});
 $('eCancel').onclick=()=>$('edit').classList.remove('show');
 $('eDel').onclick=()=>{if(editing)remove(editing);$('edit').classList.remove('show');toast('已刪除')};
 
 /* ---------- tabs ---------- */
-function tab(chatOn){$('tabList').setAttribute('aria-selected',!chatOn);$('tabChat').setAttribute('aria-selected',chatOn);$('viewList').hidden=chatOn;$('viewChat').hidden=!chatOn;if(chatOn)renderChat()}
-$('tabList').onclick=()=>tab(false);$('tabChat').onclick=()=>tab(true);
+function tab(w){
+  [['List','tabList'],['Cal','tabCal'],['Chat','tabChat']].forEach(([v,b])=>{$(b).setAttribute('aria-selected',v===w);$('view'+v).hidden=v!==w});
+  if(w==='Chat')renderChat();if(w==='Cal')renderCal();
+}
+$('tabList').onclick=()=>tab('List');$('tabCal').onclick=()=>tab('Cal');$('tabChat').onclick=()=>tab('Chat');
 
-/* ---------- reminders ---------- */
+/* ---------- reminders (in app) ---------- */
 let ringing=null,beepT=null;
 function beep(){
   try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume();
@@ -347,17 +578,15 @@ function beep(){
 function fire(t){
   ringing=t;$('alarmT').textContent=t.text;$('alarmM').textContent=label(t)+(t.urg===3?'・很急':'');$('alarm').classList.add('show');
   beep();clearInterval(beepT);beepT=setInterval(beep,4000);
-  try{if(window.Notification&&Notification.permission==='granted')new Notification('⏰ '+t.text,{body:label(t),tag:t.id})}catch(e){}
   say('提醒你，該'+t.text.replace(/^該/,'')+'了。');
 }
 function stopRing(){clearInterval(beepT);$('alarm').classList.remove('show');ringing=null}
 function snooze(t,k){
-  const now=Date.now();
-  if(k==='tmr'){const d=addDays(new Date(),1);t.date=ymd(d);t.snooze=null;t.fired=false}
-  else{t.snooze=now+k*6e4;t.fired=false}
+  if(k==='tmr'){t.date=ymd(addDays(new Date(),1));t.snooze=null;t.fired=false}
+  else{t.snooze=Date.now()+k*6e4;t.fired=false}
   save(t);render();
 }
-$('aDone').onclick=()=>{const t=ringing;stopRing();if(t){t.done=true;save(t);render();toast('完成「'+t.text+'」👏')}};
+$('aDone').onclick=()=>{const t=ringing;stopRing();if(t){const nx=complete(t);toast('完成「'+t.text+'」👏'+(nx?' '+nx:''))}};
 $('a10').onclick=()=>{const t=ringing;stopRing();t&&snooze(t,10)};
 $('a60').onclick=()=>{const t=ringing;stopRing();t&&snooze(t,60)};
 $('aTmr').onclick=()=>{const t=ringing;stopRing();t&&snooze(t,'tmr')};
@@ -368,29 +597,23 @@ function tick(){
   render();
 }
 setInterval(tick,20000);
-$('notiBtn').onclick=async()=>{
-  try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();await audio.resume()}catch(e){}
-  const ok=await askNoti(true);
-  $('notiBtn').textContent=ok?'提醒已開啟 ✓':'開啟提醒';
-  toast(ok?'到時間會跳通知、響鈴，App 關著也會':'通知權限沒開，請到 設定 > 應用程式 > 語音待辦 > 通知 打開');
-};
 
 /* ---------- voice in ---------- */
-let dictReady=false,listening=false,heard='',partial='',pressAt=0;
+let listening=false,partial='',pressAt=0,srPoll=null,srFin=null;
 function setMic(on){listening=on;$('mic').classList.toggle('on',on);$('mic').setAttribute('aria-label',on?'停止':'點一下說話')}
-let srPoll=null,srFin=null;
 async function micDown(){
   try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}
   if(listening){stopMic();return}
   if(!SR){$('typeIn').focus();toast('這裡無法使用語音輸入，請用打字');return}
   try{
+    if(TTS)TTS.stop().catch(()=>{});
     let p=await SR.checkPermissions();
     if(p.speechRecognition!=='granted')p=await SR.requestPermissions();
     if(p.speechRecognition!=='granted'){toast('需要麥克風權限，請到 設定 > 應用程式 > 語音待辦 > 權限 打開麥克風');return}
     const av=await SR.available();if(!av.available){toast('這支手機的語音辨識服務沒開，請確認已安裝 Google 應用程式');return}
-    heard='';partial='';pressAt=Date.now();clearTimeout(srFin);
+    partial='';pressAt=Date.now();clearTimeout(srFin);
     setMic(true);$('live').textContent='請說…';
-    SR.start({language:'zh-TW',partialResults:true,popup:false,maxResults:1}).catch(e=>{finishMic(0)});
+    SR.start({language:'zh-TW',partialResults:true,popup:false,maxResults:1}).catch(()=>finishMic(0));
     clearInterval(srPoll);
     srPoll=setInterval(async()=>{if(Date.now()-pressAt<1500)return;try{const r=await SR.isListening();if(!r.listening)finishMic(900)}catch(e){}},700);
   }catch(e){setMic(false);toast('麥克風沒啟動，請再按一次')}
@@ -400,14 +623,25 @@ function finishMic(wait){
   srFin=setTimeout(()=>{if(!listening)return;setMic(false);const said=partial.trim();partial='';if(said)handle(said);else $('live').textContent='沒聽到聲音，請再按一次麥克風';},wait);
 }
 async function stopMic(){if(SR&&listening){try{await SR.stop()}catch(e){}finishMic(1200)}}
+if(SR){SR.addListener('partialResults',d=>{const m=d&&d.matches&&d.matches[0];if(m){partial=m;$('live').textContent=m;if(srFin&&listening)finishMic(700)}})}
 $('mic').addEventListener('click',e=>{e.preventDefault();micDown()});
 $('typeForm').addEventListener('submit',e=>{e.preventDefault();const v=$('typeIn').value;$('typeIn').value='';handle(v)});
 $('readBtn').onclick=()=>{const m=brief('today');$('live').textContent=m;say(m)};
-$('rateSel').value=String(prefs.rate||1);
-$('rateSel').onchange=()=>{prefs.rate=+$('rateSel').value;savePrefs();say('這是新的語速。')};
 
-/* ---------- native: speech partials ---------- */
-if(SR){SR.addListener('partialResults',d=>{const m=d&&d.matches&&d.matches[0];if(m){partial=m;$('live').textContent=m;if(srFin&&listening){finishMic(700)}}})}
+/* ---------- settings + backup ---------- */
+$('setBtn').onclick=()=>{$('rateSel').value=String(prefs.rate||1);$('briefT').value=prefs.briefT||'08:00';$('briefOn').checked=!!prefs.briefOn;$('advOn').checked=!!prefs.adv;$('bakTxt').value='';$('set').classList.add('show')};
+$('setClose').onclick=()=>{prefs.rate=+$('rateSel').value;prefs.briefT=$('briefT').value||'08:00';prefs.briefOn=$('briefOn').checked;prefs.adv=$('advOn').checked;savePrefs();$('set').classList.remove('show');toast(prefs.briefOn?'每天 '+prefs.briefT+' 會有晨報':'設定已儲存')};
+$('rateSel').onchange=()=>{prefs.rate=+$('rateSel').value;say('這是新的語速。')};
+const backup=()=>JSON.stringify({app:'voiceTodo',v:2,tasks,hist});
+$('bakCopy').onclick=async()=>{const v=backup();$('bakTxt').value=v;
+  try{await navigator.clipboard.writeText(v)}catch(e){$('bakTxt').select();document.execCommand('copy')}toast('已複製，請貼到記事本保存')};
+$('bakLoad').onclick=()=>{
+  try{const o=JSON.parse($('bakTxt').value.trim());const list=Array.isArray(o)?o:o.tasks;if(!Array.isArray(list))throw 0;
+    const map=new Map(tasks.map(t=>[t.id,t]));let n=0;
+    list.forEach(r=>{if(r&&r.id&&r.text){const l=map.get(r.id);if(!l||(r.updated||0)>=(l.updated||0)){map.set(r.id,r);n++}}});
+    tasks=[...map.values()];if(Array.isArray(o.hist)&&!hist.length)hist=o.hist;cache();render();$('set').classList.remove('show');toast('已還原 '+n+' 件待辦');
+  }catch(e){toast('這段文字不是備份格式，請整段貼上')}
+};
 
 /* ---------- native: scheduled notifications ---------- */
 const nid=s=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)%2000000000+1};
@@ -415,9 +649,15 @@ let notiOK=false,planT=null;
 async function askNoti(ask){
   if(!LN)return false;
   try{let p=await LN.checkPermissions();if(p.display!=='granted'&&ask)p=await LN.requestPermissions();notiOK=p.display==='granted'}catch(e){notiOK=false}
-  if(notiOK){$('notiBtn').textContent='提醒已開啟 ✓';plan()}
+  $('notiBtn').textContent=notiOK?'提醒已開啟 ✓':'開啟提醒';
+  if(notiOK)plan();
   return notiOK;
 }
+$('notiBtn').onclick=async()=>{
+  try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();await audio.resume()}catch(e){}
+  const ok=await askNoti(true);
+  toast(ok?'到時間會跳通知、響鈴，App 關著也會':'通知權限沒開，請到 設定 > 應用程式 > 語音待辦 > 通知 打開');
+};
 function remindAt(t){
   if(t.done)return null;
   if(t.snooze)return new Date(t.snooze);
@@ -431,41 +671,69 @@ async function doPlan(){
   try{
     const pend=await LN.getPending();
     if(pend.notifications.length)await LN.cancel({notifications:pend.notifications.map(n=>({id:n.id}))});
-    const now=Date.now()+5000;
-    const list=tasks.map(t=>({t,at:remindAt(t)})).filter(x=>x.at&&x.at.getTime()>now).sort((a,b)=>a.at-b.at).slice(0,60);
-    if(!list.length)return;
-    await LN.schedule({notifications:list.map(({t,at})=>({
-      id:nid(t.id),title:'⏰ '+t.text,body:label(t)+(t.urg===3?'・很急':'')+(t.time||t.snooze?'':'（今天要做）'),
-      schedule:{at,allowWhileIdle:true},channelId:'remind',actionTypeId:'todo',extra:{tid:t.id},autoCancel:true
-    }))});
+    const now=Date.now()+5000,list=[];
+    const push=(id,at,title,body,ch,extra)=>{if(at&&at.getTime()>now)list.push({id,title,body,schedule:{at,allowWhileIdle:true},channelId:ch,actionTypeId:extra.tid?'todo':undefined,extra,autoCancel:true})};
+    tasks.forEach(t=>{
+      const at=remindAt(t);if(!at)return;
+      const urgent=t.urg===3,ch=urgent?'urgent':'remind';
+      const body=label(t)+(urgent?'・很急':'')+(t.time||t.snooze?'':'（今天要做）');
+      push(nid(t.id),at,'⏰ '+t.text,body,ch,{tid:t.id,kind:'main'});
+      if(urgent&&(t.time||t.snooze)){
+        [3,6].forEach(m=>push(nid(t.id+'#f'+m),new Date(at.getTime()+m*6e4),'⏰ 還沒處理：'+t.text,'很急，按「完成了」或「延後」就不會再響',ch,{tid:t.id,kind:'follow'}));
+        if(prefs.adv){
+          push(nid(t.id+'#a30'),new Date(at.getTime()-30*6e4),'🔔 30 分鐘後：'+t.text,label(t)+'・很急','remind',{tid:t.id,kind:'adv'});
+          const ev=startOf(at);ev.setDate(ev.getDate()-1);ev.setHours(21,0,0,0);
+          push(nid(t.id+'#eve'),ev,'🔔 明天要：'+t.text,label(t)+'・很急','remind',{tid:t.id,kind:'adv'});
+        }
+      }
+    });
+    list.sort((a,b)=>a.schedule.at-b.schedule.at);
+    const main=list.slice(0,80);
+    if(prefs.briefOn){
+      const [bh,bm]=(prefs.briefT||'08:00').split(':').map(Number);
+      for(let i=0;i<7;i++){
+        const day=addDays(startOf(new Date()),i),at=new Date(day);at.setHours(bh,bm,0,0);
+        const ts=tasksOn(day),late=i===0?tasks.filter(t=>isLate(t)&&t.date!==ymd(day)).length:0;
+        const body=ts.length?ts.slice(0,4).map(t=>(t.time?t.time+' ':'')+t.text).join('、')+(ts.length>4?' 等':''):'今天沒有排待辦';
+        if(at.getTime()>now)main.push({id:900000+i,title:`☀️ 早安！今天有 ${ts.length} 件事`+(late?`，${late} 件過期`:''),body:body+'。點開聽晨報',schedule:{at,allowWhileIdle:true},channelId:'brief',extra:{brief:true},autoCancel:true});
+      }
+    }
+    if(main.length)await LN.schedule({notifications:main});
   }catch(e){console.log('plan',e)}
 }
+let launchMic=false;
 if(LN){
   LN.createChannel({id:'remind',name:'待辦提醒',description:'到時間提醒你待辦事項',importance:5,visibility:1,vibration:true,lights:true,lightColor:'#E8412C'}).catch(()=>{});
+  LN.createChannel({id:'urgent',name:'很急的待辦（鬧鐘聲）',description:'很急的事用鬧鐘聲提醒，會再響幾次',importance:5,visibility:1,vibration:true,sound:'alarm.wav',lights:true,lightColor:'#E8412C'}).catch(()=>{});
+  LN.createChannel({id:'brief',name:'每日晨報',description:'每天早上告訴你今天要做的事',importance:4,visibility:1,vibration:false}).catch(()=>{});
   LN.registerActionTypes({types:[{id:'todo',actions:[{id:'done',title:'完成了'},{id:'s10',title:'10 分鐘後'},{id:'s60',title:'1 小時後'}]}]}).catch(()=>{});
-  LN.addListener('localNotificationReceived',n=>{const t=tasks.find(x=>x.id===n.extra?.tid);if(t&&!t.fired&&!ringing){t.fired=true;save(t);fire(t)}});
+  LN.addListener('localNotificationReceived',n=>{
+    if(n.extra?.brief)return;
+    const t=tasks.find(x=>x.id===n.extra?.tid);if(t&&n.extra?.kind==='main'&&!t.fired&&!ringing){t.fired=true;save(t);fire(t)}
+  });
   LN.addListener('localNotificationActionPerformed',a=>{
-    const t=tasks.find(x=>x.id===a.notification?.extra?.tid);if(!t)return;
-    if(a.actionId==='done'){if(ringing===t)stopRing();t.done=true;save(t);render();toast('完成「'+t.text+'」👏')}
+    const ex=a.notification?.extra||{};
+    if(ex.brief){tab('List');setTimeout(()=>{const m=brief('today');$('live').textContent=m;say(m)},500);return}
+    const t=tasks.find(x=>x.id===ex.tid);if(!t)return;
+    if(a.actionId==='done'){if(ringing===t)stopRing();const nx=complete(t);toast('完成「'+t.text+'」👏'+(nx?' '+nx:''))}
     else if(a.actionId==='s10'||a.actionId==='s60'){if(ringing===t)stopRing();snooze(t,a.actionId==='s10'?10:60);toast('已延後')}
-    else{t.fired=true;save(t);if(!ringing)fire(t)}
+    else if(ex.kind==='main'||ex.kind==='follow'){t.fired=true;save(t);if(!ringing)fire(t)}
   });
   askNoti(!localStorage.getItem('voiceTodo.asked'));localStorage.setItem('voiceTodo.asked','1');
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();askNoti(false)}});
 
-/* ---------- backup ---------- */
-$('bakBtn').onclick=()=>{$('bakTxt').value=JSON.stringify({app:'voiceTodo',v:1,tasks});$('bak').classList.add('show')};
-$('bakClose').onclick=()=>$('bak').classList.remove('show');
-$('bakCopy').onclick=async()=>{const v=JSON.stringify({app:'voiceTodo',v:1,tasks});$('bakTxt').value=v;
-  try{await navigator.clipboard.writeText(v);toast('已複製，請貼到記事本保存')}catch(e){$('bakTxt').select();document.execCommand('copy');toast('已複製，請貼到記事本保存')}};
-$('bakLoad').onclick=()=>{
-  try{const o=JSON.parse($('bakTxt').value.trim());const list=Array.isArray(o)?o:o.tasks;if(!Array.isArray(list))throw 0;
-    const map=new Map(tasks.map(t=>[t.id,t]));let n=0;
-    list.forEach(r=>{if(r&&r.id&&r.text){const l=map.get(r.id);if(!l||(r.updated||0)>=(l.updated||0)){map.set(r.id,r);n++}}});
-    tasks=[...map.values()];cache();render();$('bak').classList.remove('show');toast('已還原 '+n+' 件待辦');
-  }catch(e){toast('這段文字不是備份格式，請整段貼上')}
-};
+/* ---------- widget / shortcuts ---------- */
+function onUrl(u){
+  if(!u)return;
+  if(/mic/.test(u)){tab('List');setTimeout(()=>{if(!listening)micDown()},700)}
+  else if(/today/.test(u)){tab('List');setTimeout(()=>{const m=brief('today');$('live').textContent=m;say(m)},600)}
+}
+if(APP){
+  APP.addListener('appUrlOpen',d=>onUrl(d&&d.url));
+  APP.getLaunchUrl().then(d=>onUrl(d&&d.url)).catch(()=>{});
+}
+window.__vt={understand,localParse,handle,tasks:()=>tasks,hist:()=>hist};
 
 render();renderChat();cache();
 }
