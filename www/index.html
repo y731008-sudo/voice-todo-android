@@ -167,6 +167,25 @@ nav{top:0;padding-top:calc(10px + var(--sat))!important;margin-top:calc(-1 * var
 main{padding-bottom:calc(230px + var(--sab))!important}
 .live{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:8px 14px;box-shadow:0 4px 14px rgba(0,0,0,.08);max-height:5.2em;overflow:hidden;transition:opacity .4s}
 .live:empty,.live.gone{opacity:0;pointer-events:none}
+.impbtns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.impbtns button{border:1.5px solid var(--line);background:var(--card);border-radius:18px;min-height:88px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:14px}
+.impbtns b{font-size:28px;font-weight:400}
+.impbusy{text-align:center;padding:28px 8px;color:var(--soft)}
+.impcols{display:flex;flex-wrap:wrap;gap:6px}
+.impcols button{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;min-height:40px;font-size:14px;text-align:left}
+.impcols button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.impcols button small{opacity:.75;margin-left:4px}
+.impcols button i{font-style:normal;display:inline-block;min-width:1.4em;font-weight:700}
+.imprev{margin-top:8px;border-top:1.5px solid var(--line)}
+.improw{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:center;padding:8px 0;border-bottom:1.5px solid var(--line)}
+.improw input[type=checkbox]{width:24px;height:24px;min-height:0;margin:0;grid-row:span 2}
+.improw .it{padding:6px 10px;min-height:38px;font-size:15px}
+.improw .idt{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--soft)}
+.improw .idt input{width:auto;flex:1;padding:4px 8px;min-height:34px;font-size:14px}
+.improw.off .it{opacity:.5}
+.impsum{display:flex;justify-content:space-between;align-items:center;margin-top:14px;gap:8px}
+.impsum button{border:0;background:none;color:var(--red2);font-size:14px;padding:6px}
+.impnote{font-size:13px;color:var(--soft);margin:6px 0 0}
 </style>
 </head>
 <body>
@@ -177,6 +196,7 @@ main{padding-bottom:calc(230px + var(--sab))!important}
   <div class="hrow">
     <button class="pill" id="readBtn">🔊 唸給我聽</button>
     <button class="pill ghost" id="notiBtn">開啟提醒</button>
+    <button class="pill ghost" id="impBtn">📎 匯入</button>
     <button class="pill ghost" id="setBtn">⚙️ 設定</button>
   </div>
 </div></header>
@@ -260,6 +280,24 @@ main{padding-bottom:calc(230px + var(--sab))!important}
   <textarea id="bakTxt" rows="4" style="width:100%;font-size:14px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);margin-top:8px"></textarea>
   <div class="brow"><button id="bakCopy">複製備份</button><button id="bakLoad">還原</button></div>
   <div class="brow"><button id="setClose" class="go">完成</button></div>
+</div></div>
+<div class="alarm" id="imp"><div class="box">
+  <h3>📎 匯入成待辦</h3>
+  <div id="impPick">
+    <p class="ring">選一個檔案或拍一張照片（出貨清單、訂單表、行程表…），我幫你整理成待辦。你確認過才會加入。</p>
+    <div class="impbtns">
+      <button type="button" id="impXls"><b>📊</b>Excel／CSV 檔</button>
+      <button type="button" id="impCam"><b>📷</b>拍照</button>
+      <button type="button" id="impPic"><b>🖼️</b>選照片</button>
+    </div>
+    <input type="file" id="fXls" accept=".xlsx,.xls,.csv,text/csv,text/comma-separated-values,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+    <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
+    <input type="file" id="fPic" accept="image/*" hidden>
+    <p class="ring" style="margin-top:10px">照片的文字辨識在手機上離線完成，不會上傳。拍照時請把清單拍正、拍清楚、光線充足。</p>
+  </div>
+  <div id="impBusy" class="impbusy" hidden>讀取中…</div>
+  <div id="impMap" hidden></div>
+  <div class="brow"><button type="button" id="impBack" hidden>換一個</button><button type="button" id="impCancel">取消</button><button type="button" class="go" id="impOk" hidden>加入</button></div>
 </div></div>
 <div class="toast" id="toast"></div>
 <script src="native.js"></script>
@@ -915,6 +953,187 @@ if(APP){
   APP.getLaunchUrl().then(d=>onUrl(d&&d.url)).catch(()=>{});
 }
 {const L=$('live');let ft=null;new MutationObserver(()=>{L.classList.remove('gone');clearTimeout(ft);const t=L.textContent;if(!t||t==='請說…'||t==='思考中…'||listening)return;ft=setTimeout(()=>{if(!listening&&L.textContent===t){L.classList.add('gone');setTimeout(()=>{if(L.classList.contains('gone'))L.textContent=''},450)}},7000)}).observe(L,{childList:true,characterData:true,subtree:true})}
+/* ---------- 📎 import: Excel / CSV / photo -> tasks ---------- */
+const IMK='voiceTodo.importMaps';
+let imp=null;
+const colName=i=>{let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
+const impMaps=()=>{try{return JSON.parse(localStorage.getItem(IMK)||'{}')}catch(e){return{}}};
+function impShow(which){['impPick','impBusy','impMap'].forEach(k=>$(k).hidden=k!==which);$('impOk').hidden=which!=='impMap';$('impBack').hidden=which==='impPick'}
+function openImport(){imp=null;impShow('impPick');$('imp').classList.add('show')}
+function closeImport(){$('imp').classList.remove('show');imp=null;['fXls','fCam','fPic'].forEach(k=>$(k).value='')}
+function loadXlsx(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='xlsx.js';s.onload=ok;s.onerror=()=>no(new Error('讀表格的程式載入失敗'));document.head.appendChild(s)})}
+function cellDate(s){
+  s=String(s??'').trim();if(!s)return null;
+  const now=new Date();let m,y,mo,d,time=null;
+  const tm=s.match(/(?:^|\D)(\d{1,2})[:：](\d{2})(?!\d)/);if(tm&&+tm[1]<24&&+tm[2]<60)time=pad(+tm[1])+':'+tm[2];
+  if(m=s.match(/(\d{2,4})\s*[\/\-.年]\s*(\d{1,2})\s*[\/\-.月]\s*(\d{1,2})/)){y=+m[1];mo=+m[2];d=+m[3];if(y<1000)y+=1911}
+  else if(m=s.match(/^(\d{4})(\d{2})(\d{2})$/)){y=+m[1];mo=+m[2];d=+m[3]}
+  else if(m=s.match(/^(\d{3})(\d{2})(\d{2})$/)){y=+m[1]+1911;mo=+m[2];d=+m[3]}
+  else if(m=s.match(/(?:^|[^\d:：])(\d{1,2})\s*[\/月\-.]\s*(\d{1,2})(?!\d)/)){mo=+m[1];d=+m[2];y=now.getFullYear();const t=new Date(y,mo-1,d);if(t<addDays(startOf(now),-180))y++}
+  if(y){if(mo<1||mo>12||d<1||d>31)return null;return{date:ymd(new Date(y,mo-1,d)),time}}
+  if(/[\u4e00-\u9fff]/.test(s)&&s.length<=16){const p=parseOne(s);if(p.date)return{date:p.date,time:p.time||null}}
+  return null;
+}
+function sheetGrid(ws){
+  if(!ws||!ws['!ref'])return[];
+  const R=XLSX.utils.decode_range(ws['!ref']),g=[];
+  for(let r=R.s.r;r<=Math.min(R.e.r,R.s.r+2000);r++){const row=[];
+    for(let c=R.s.c;c<=Math.min(R.e.c,R.s.c+40);c++){const cell=ws[XLSX.utils.encode_cell({r,c})];let v='';
+      if(cell){
+        if(cell.t==='n'&&cell.z&&XLSX.SSF.is_date(cell.z)){const p=XLSX.SSF.parse_date_code(cell.v);if(p){v=p.y+'-'+pad(p.m)+'-'+pad(p.d);if(p.H||p.M)v+=' '+pad(p.H)+':'+pad(p.M)}}
+        else if(cell.t==='d'&&cell.v instanceof Date)v=ymd(cell.v);
+        else v=cell.w!=null?cell.w:String(cell.v??'');
+      }
+      row.push(String(v).replace(/\s+/g,' ').trim())}
+    g.push(row)}
+  (ws['!merges']||[]).forEach(m=>{const v=g[m.s.r-R.s.r]?.[m.s.c-R.s.c];if(!v)return;for(let r=m.s.r;r<=m.e.r;r++)for(let c=m.s.c;c<=m.e.c;c++){const row=g[r-R.s.r];if(row&&c-R.s.c<row.length&&!row[c-R.s.c])row[c-R.s.c]=v}});
+  return tidy(g);
+}
+function tidy(g){
+  g=g.filter(r=>r.some(Boolean));
+  const n=Math.max(0,...g.map(r=>r.length));let keep=[];
+  for(let c=0;c<n;c++)if(g.some(r=>r[c]))keep.push(c);
+  return g.map(r=>keep.map(c=>r[c]||''));
+}
+async function readSheetFile(f){
+  await loadXlsx();
+  const buf=await f.arrayBuffer();let wb;
+  if(/\.csv$/i.test(f.name)||/csv/.test(f.type)){
+    let txt;try{txt=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){txt=new TextDecoder('big5').decode(buf)}
+    wb=XLSX.read(txt.replace(/^\ufeff/,''),{type:'string',raw:true});
+  }else wb=XLSX.read(new Uint8Array(buf),{type:'array'});
+  return wb.SheetNames.map(n=>({name:n,grid:sheetGrid(wb.Sheets[n])})).filter(s=>s.grid.length);
+}
+async function imgDataUrl(f){
+  try{const bm=await createImageBitmap(f);const s=Math.min(1,2400/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.92)}
+  catch(e){return await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)})}
+}
+function ocrGrid(res){
+  const L=(res.lines||[]).filter(l=>l.text&&l.text.trim()).map(l=>({...l,cy:l.y+l.h/2}));
+  if(!L.length)return[];
+  const hs=L.map(l=>l.h).sort((a,b)=>a-b),mh=hs[hs.length>>1]||20,W=res.width||Math.max(...L.map(l=>l.x+l.w));
+  L.sort((a,b)=>a.cy-b.cy);
+  const rows=[];
+  L.forEach(l=>{const r=rows[rows.length-1];if(r&&Math.abs(l.cy-r.cy)<mh*.6){r.items.push(l);r.cy=r.items.reduce((s,x)=>s+x.cy,0)/r.items.length}else rows.push({cy:l.cy,items:[l]})});
+  const xs=L.map(l=>l.x).sort((a,b)=>a-b),gap=Math.max(mh*1.5,W*.04),cl=[];
+  xs.forEach(x=>{const c=cl[cl.length-1];if(c&&x-c.max<gap){c.max=x;c.sum+=x;c.n++}else cl.push({min:x,max:x,sum:x,n:1})});
+  let cols=cl.map(c=>c.sum/c.n);
+  if(cols.length>10)cols=[0];
+  const near=x=>{let b=0;cols.forEach((c,i)=>{if(Math.abs(x-c)<Math.abs(x-cols[b]))b=i});return b};
+  return tidy(rows.map(r=>{const row=cols.map(()=>'');r.items.sort((a,b)=>a.x-b.x).forEach(l=>{const c=near(l.x);row[c]=(row[c]?row[c]+' ':'')+l.text.trim()});return row}));
+}
+async function impFile(f,kind){
+  if(!f)return;
+  impShow('impBusy');$('impBusy').textContent=kind==='img'?'正在辨識照片上的文字…（約幾秒）':'正在讀取檔案…';
+  try{
+    let sheets;
+    if(kind==='img'){
+      if(!N8.isNative||!N8.Ocr){toast('照片辨識只能在手機 App 裡用');impShow('impPick');return}
+      const res=await N8.Ocr.recognize({image:await imgDataUrl(f)});
+      const g=ocrGrid(res);sheets=g.length?[{name:'照片',grid:g}]:[];
+    }else sheets=await readSheetFile(f);
+    if(!sheets.length){toast(kind==='img'?'照片上找不到文字，再拍清楚一點試試':'這個檔案裡沒有資料');impShow('impPick');return}
+    imp={kind,file:f.name||'照片',sheets,si:0};impSetup();impShow('impMap');impRender();
+  }catch(e){toast('讀不到：'+(e.message||e));impShow('impPick')}
+}
+const HDRW=/日期|時間|客戶|品名|品項|產品|商品|名稱|數量|項目|事項|內容|待辦|單號|訂單|地址|電話|備註|說明|交期|出貨|送貨|金額|單價|規格|顏色|負責/;
+function guessHdr(g){
+  if(imp.kind==='img')return g.length>1&&g[0].some(c=>HDRW.test(c))?0:-1;
+  const mx=Math.max(...g.slice(0,12).map(r=>r.filter(Boolean).length));
+  for(let i=0;i<Math.min(g.length-1,12);i++){const r=g[i],n=r.filter(Boolean).length;if(n>=Math.max(2,mx*.6)&&r.filter(Boolean).every(c=>!cellDate(c)&&!/^[\d,.\-$%]+$/.test(c)))return i}
+  return -1;
+}
+function impSig(){const s=imp.sheets[imp.si],g=s.grid;return imp.hdr>=0?'h:'+g[imp.hdr].join('|'):'n:'+imp.kind+':'+(g[0]||[]).length}
+function impSetup(){
+  const g=imp.sheets[imp.si].grid;imp.hdr=guessHdr(g);
+  let mem=impMaps()[impSig()];
+  if(mem){imp.items=mem.items.filter(i=>i<(g[0]||[]).length);imp.dcol=mem.dcol<(g[0]||[]).length?mem.dcol:-1;imp.prefix=mem.prefix||'';imp.tag=mem.tag||'';imp.remembered=true;if(imp.items.length)return}
+  imp.remembered=false;imp.prefix='';imp.tag='';
+  const n=(g[0]||[]).length,H=c=>imp.hdr>=0?g[imp.hdr][c]||'':'',body=g.slice(imp.hdr+1);
+  const dateRate=c=>{const v=body.map(r=>r[c]).filter(Boolean);return v.length?v.filter(x=>cellDate(x)&&!/^[\u4e00-\u9fff]{2,}$/.test(x)).length/v.length:0};
+  let dcol=-1,best=0;
+  for(let c=0;c<n;c++){const r=dateRate(c)+(/日期|交期|到期|期限|出貨日|送貨日|配送日|date/i.test(H(c))?.5:0);if(r>best&&r>=.5){best=r;dcol=c}}
+  imp.dcol=dcol;
+  const cols=[...Array(n).keys()].filter(c=>c!==dcol);
+  const main=cols.find(c=>/事項|待辦|工作|任務|內容|項目/.test(H(c)));
+  if(main!=null)imp.items=[main];
+  else{
+    const pick=cols.filter(c=>/客戶|店名|門市|收件|品名|品項|產品|商品|名稱|規格|顏色|數量|說明/.test(H(c)));
+    if(pick.length)imp.items=pick.slice(0,4);
+    else{const txt=cols.filter(c=>body.some(r=>/[\u4e00-\u9fffA-Za-z]/.test(r[c]||'')));imp.items=imp.kind==='img'?cols:txt.slice(0,1).length?txt.slice(0,1):cols.slice(0,1)}
+  }
+}
+function impRows(){
+  const g=imp.sheets[imp.si].grid,body=g.slice(imp.hdr+1),out=[];let lastD=null;
+  body.forEach(r=>{
+    const hd=imp.hdr>=0?g[imp.hdr]:[];
+    const text=(imp.prefix?imp.prefix.trim()+' ':'')+imp.items.filter(c=>r[c]).map(c=>/^[\d,.]+$/.test(r[c])&&hd[c]&&imp.items.length>1?hd[c]+' '+r[c]:r[c]).join(' ');
+    let d=imp.dcol>=0?cellDate(r[imp.dcol]):null;
+    if(imp.dcol>=0){if(d)lastD=d;else if(!r[imp.dcol])d=lastD}
+    const core=imp.items.map(c=>r[c]).filter(Boolean).join('');
+    if(!core)return;
+    const total=/^(合計|總計|小計|總數|共計|total)/i.test(core.trim());
+    const dup=tasks.some(t=>!t.done&&t.text===text&&(t.date||null)===(d?.date||null));
+    out.push({text,date:d?.date||null,time:d?.time||null,on:!total&&!dup,note:dup?'已在待辦裡':total?'看起來是合計列':''});
+  });
+  return out.slice(0,300);
+}
+function impRender(){
+  const s=imp.sheets[imp.si],g=s.grid,n=(g[0]||[]).length;
+  const H=c=>imp.hdr>=0&&g[imp.hdr][c]?g[imp.hdr][c]:'第 '+colName(c)+' 欄';
+  const ex=c=>{const v=g.slice(imp.hdr+1).map(r=>r[c]).find(Boolean)||'';return v.length>10?v.slice(0,10)+'…':v};
+  imp.rows=impRows();
+  const ord=c=>{const i=imp.items.indexOf(c);return i<0?'':`<i>${i+1}</i>`};
+  $('impMap').innerHTML=`<p class="impnote">📄 ${esc(imp.file)}${imp.remembered?'・✅ 已套用上次這個格式的設定':''}</p>
+    ${imp.sheets.length>1?`<label for="impSheet">工作表</label><select id="impSheet">${imp.sheets.map((x,i)=>`<option value="${i}"${i===imp.si?' selected':''}>${esc(x.name)}</option>`).join('')}</select>`:''}
+    <label for="impHdr">標題列（欄位名稱在哪一列）</label>
+    <select id="impHdr"><option value="-1">沒有標題列</option>${g.slice(0,10).map((r,i)=>`<option value="${i}"${i===imp.hdr?' selected':''}>第 ${i+1} 列：${esc(r.filter(Boolean).join('、').slice(0,30))}</option>`).join('')}</select>
+    <label>待辦內容要用哪幾欄？（點選，可多選，依點的順序接起來）</label>
+    <div class="impcols" id="impItems">${[...Array(n).keys()].map(c=>`<button type="button" data-c="${c}" aria-pressed="${imp.items.includes(c)}">${ord(c)}${esc(H(c))}<small>${esc(ex(c))}</small></button>`).join('')}</div>
+    <label for="impDate">日期在哪一欄？</label>
+    <select id="impDate"><option value="-1">不指定日期</option>${[...Array(n).keys()].map(c=>`<option value="${c}"${c===imp.dcol?' selected':''}>${esc(H(c))}（例：${esc(ex(c))}）</option>`).join('')}</select>
+    <label for="impPre">每件前面加上（可不填，例如「出貨」）</label>
+    <input id="impPre" value="${esc(imp.prefix)}" placeholder="例如：出貨">
+    <label for="impTag">分類</label>
+    <select id="impTag"><option value="">自動判斷</option>${TAGS.map(t=>`<option${imp.tag===t?' selected':''}>${t}</option>`).join('')}</select>
+    <div class="impsum"><b id="impCnt"></b><span><button type="button" id="impAll">全選</button><button type="button" id="impNone">全不選</button></span></div>
+    <p class="impnote">可以直接改文字和日期；取消勾選的不會加入。這個格式的設定會記住，下次同樣的表會自動套用。</p>
+    <div class="imprev" id="impList">${imp.rows.map((r,i)=>`<div class="improw${r.on?'':' off'}" data-i="${i}"><input type="checkbox" aria-label="加入這件"${r.on?' checked':''}><input class="it" value="${esc(r.text)}" aria-label="事項"><div class="idt">📅<input type="date" value="${r.date||''}" aria-label="日期">${r.time?esc(r.time):''}${r.note?`<span>・${esc(r.note)}</span>`:''}</div></div>`).join('')||'<p class="empty">選好「待辦內容」的欄位後，這裡會出現預覽。</p>'}</div>`;
+  impCount();
+}
+function impCount(){const k=(imp.rows||[]).filter(r=>r.on&&r.text.trim()).length;$('impCnt').textContent=`共 ${imp.rows.length} 列，勾選 ${k} 件`;$('impOk').textContent=k?`加入 ${k} 件`:'加入';$('impOk').disabled=!k}
+$('impMap').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||!imp)return;
+  if(b.dataset.c!=null){const c=+b.dataset.c,i=imp.items.indexOf(c);if(i<0)imp.items.push(c);else imp.items.splice(i,1);impRender()}
+  else if(b.id==='impAll'||b.id==='impNone'){imp.rows.forEach(r=>r.on=b.id==='impAll');impRender()}
+});
+$('impMap').addEventListener('change',e=>{
+  const t=e.target;if(!imp)return;
+  if(t.id==='impSheet'){imp.si=+t.value;impSetup();impRender()}
+  else if(t.id==='impHdr'){imp.hdr=+t.value;const mem=impMaps()[impSig()];if(mem){imp.items=mem.items;imp.dcol=mem.dcol;imp.prefix=mem.prefix||'';imp.tag=mem.tag||'';imp.remembered=true}impRender()}
+  else if(t.id==='impDate'){imp.dcol=+t.value;impRender()}
+  else if(t.id==='impTag'){imp.tag=t.value}
+  else if(t.id==='impPre'){imp.prefix=t.value;impRender()}
+  else{const row=t.closest('.improw');if(!row)return;const r=imp.rows[+row.dataset.i];
+    if(t.type==='checkbox'){r.on=t.checked;row.classList.toggle('off',!r.on)}else if(t.type==='date'){r.date=t.value||null}else r.text=t.value;impCount()}
+});
+$('impMap').addEventListener('input',e=>{const t=e.target;if(!imp||!t.classList.contains('it'))return;imp.rows[+t.closest('.improw').dataset.i].text=t.value;impCount()});
+$('impOk').onclick=()=>{
+  if(!imp)return;const pick=imp.rows.filter(r=>r.on&&r.text.trim());if(!pick.length)return;
+  const maps=impMaps();maps[impSig()]={items:imp.items,dcol:imp.dcol,prefix:imp.prefix,tag:imp.tag,at:Date.now()};
+  const keys=Object.keys(maps).sort((a,b)=>(maps[b].at||0)-(maps[a].at||0));keys.slice(30).forEach(k=>delete maps[k]);
+  try{localStorage.setItem(IMK,JSON.stringify(maps))}catch(e){}
+  pick.forEach(r=>{const text=r.text.trim();addTask({text,date:r.date,time:r.date?r.time:null,urg:2,tag:imp.tag||autoTag(text)})});
+  closeImport();tab('List');confAt($('impBtn'));toast(`已加入 ${pick.length} 件待辦 🎉`);
+};
+$('impBtn').onclick=openImport;
+$('impCancel').onclick=closeImport;
+$('impBack').onclick=()=>{imp=null;['fXls','fCam','fPic'].forEach(k=>$(k).value='');impShow('impPick')};
+$('impXls').onclick=()=>$('fXls').click();$('impCam').onclick=()=>$('fCam').click();$('impPic').onclick=()=>$('fPic').click();
+$('fXls').onchange=e=>impFile(e.target.files[0],'sheet');
+$('fCam').onchange=e=>impFile(e.target.files[0],'img');
+$('fPic').onchange=e=>impFile(e.target.files[0],'img');
+
 window.__vt={understand,localParse,handle,tasks:()=>tasks,hist:()=>hist};
 
 render();renderChat();cache();
