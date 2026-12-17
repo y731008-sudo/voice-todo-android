@@ -159,6 +159,14 @@ h1,.sum,.date{padding-right:100px}
 .empty.art{background:var(--pastel);border-radius:18px;padding:12px 14px 14px;text-align:center}
 .empty:not(.art){background:none;text-align:left;padding:6px 2px}
 .sndrow{display:flex;gap:8px}.sndrow select{flex:1}.sndrow button{flex:none;width:52px;border:0;border-radius:999px;background:var(--red);color:#fff;font-size:18px}
+
+:root{--sat:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--sab:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px))}
+header{padding-top:calc(20px + var(--sat))!important}
+nav{top:0;padding-top:calc(10px + var(--sat))!important;margin-top:calc(-1 * var(--sat));z-index:6}
+.dock{padding-bottom:calc(16px + var(--sab))!important}
+main{padding-bottom:calc(230px + var(--sab))!important}
+.live{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:8px 14px;box-shadow:0 4px 14px rgba(0,0,0,.08);max-height:5.2em;overflow:hidden;transition:opacity .4s}
+.live:empty,.live.gone{opacity:0;pointer-events:none}
 </style>
 </head>
 <body>
@@ -877,6 +885,7 @@ if(APP){
   APP.addListener('appUrlOpen',d=>onUrl(d&&d.url));
   APP.getLaunchUrl().then(d=>onUrl(d&&d.url)).catch(()=>{});
 }
+{const L=$('live');let ft=null;new MutationObserver(()=>{L.classList.remove('gone');clearTimeout(ft);const t=L.textContent;if(!t||t==='請說…'||t==='思考中…'||listening)return;ft=setTimeout(()=>{if(!listening&&L.textContent===t){L.classList.add('gone');setTimeout(()=>{if(L.classList.contains('gone'))L.textContent=''},450)}},7000)}).observe(L,{childList:true,characterData:true,subtree:true})}
 window.__vt={understand,localParse,handle,tasks:()=>tasks,hist:()=>hist};
 
 render();renderChat();cache();
