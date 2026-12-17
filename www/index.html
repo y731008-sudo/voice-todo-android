@@ -158,6 +158,7 @@ h1,.sum,.date{padding-right:100px}
 .hdeco i{position:absolute;font-style:normal}
 .empty.art{background:var(--pastel);border-radius:18px;padding:12px 14px 14px;text-align:center}
 .empty:not(.art){background:none;text-align:left;padding:6px 2px}
+.sndrow{display:flex;gap:8px}.sndrow select{flex:1}.sndrow button{flex:none;width:52px;border:0;border-radius:999px;background:var(--red);color:#fff;font-size:18px}
 </style>
 </head>
 <body>
@@ -223,8 +224,18 @@ h1,.sum,.date{padding-right:100px}
   <h3>設定</h3>
   <label for="skinSel">配色</label>
   <select id="skinSel"><option value="peach">🍑 蜜桃奶茶</option><option value="mint">🌿 薄荷牛奶</option><option value="lavender">💜 薰衣草</option></select>
+  <label for="voiceSel">朗讀聲音</label>
+  <select id="voiceSel"><option value="">手機預設聲音</option></select>
+  <label for="pitchIn">音調：<span id="pitchV">正常</span></label>
+  <input id="pitchIn" type="range" min="0.6" max="1.6" step="0.1" value="1" style="padding:0;accent-color:var(--red)">
   <label for="rateSel">朗讀語速</label>
   <select id="rateSel"><option value="0.8">慢</option><option value="1" selected>正常</option><option value="1.25">快</option></select>
+  <div class="brow"><button id="ttsTry">🔊 試聽聲音</button></div>
+  <p class="ring" style="margin-top:8px">想要更多聲音：到手機 設定 > 一般管理 > 文字轉語音，可以換語音引擎（Google 或三星）或下載更多聲音，回來這裡就會出現。</p>
+  <label for="sndSel">一般提醒鈴聲</label>
+  <div class="sndrow"><select id="sndSel"></select><button id="sndTry" aria-label="試聽一般提醒鈴聲">▶</button></div>
+  <label for="usndSel">很急提醒鈴聲</label>
+  <div class="sndrow"><select id="usndSel"></select><button id="usndTry" aria-label="試聽很急提醒鈴聲">▶</button></div>
   <label for="briefT">每日晨報時間</label>
   <input id="briefT" type="time">
   <div class="row"><input type="checkbox" id="briefOn"><label for="briefOn" style="margin:0">每天早上跳通知，點開就唸今天要做的事</label></div>
@@ -255,6 +266,8 @@ const startOf=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
 const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const parseYmd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 const TAGS=['工作','家裡','採購','其他'];
+const SOUNDS=[['default','📱 手機預設'],['dingdong','🔔 叮咚'],['xylophone','🎵 木琴'],['bird','🐦 小鳥啾啾'],['musicbox','🎁 八音盒'],['gentle','🌸 溫柔鈴聲'],['alarm','⏰ 鬧鐘']];
+let voices=[];
 const TAGE={工作:'💼',家裡:'🏠',採購:'🛒',其他:'📌'};
 function MASCOT(mood){
  const eyes=mood==='sleep'?'<path d="M40 58q6 5 12 0M68 58q6 5 12 0" stroke="#5B4636" stroke-width="3.5" fill="none" stroke-linecap="round"/>'
@@ -279,6 +292,7 @@ try{const c=JSON.parse(localStorage.getItem(LS)||'null');if(c){tasks=c.tasks||[]
 try{hist=JSON.parse(localStorage.getItem(LH)||'[]')}catch(e){}
 const cache=()=>{try{localStorage.setItem(LS,JSON.stringify({tasks,chat:chat.slice(-60)}));localStorage.setItem(LH,JSON.stringify(hist.slice(-500)))}catch(e){};plan()};
 const prefs=(()=>{try{return JSON.parse(localStorage.getItem('voiceTodo.prefs')||'{}')}catch(e){return{}}})();
+if(!prefs.snd){prefs.snd='dingdong';prefs.usnd='alarm';prefs.pitch=1}
 if(prefs.briefOn===undefined){prefs.briefOn=true;prefs.briefT='08:00';prefs.adv=true}
 document.documentElement.dataset.skin=prefs.skin||'peach';
 function savePrefs(){try{localStorage.setItem('voiceTodo.prefs',JSON.stringify(prefs))}catch(e){};plan()}
@@ -455,8 +469,8 @@ function uncomplete(t){t.done=false;t.doneAt=null;const i=hist.map(h=>h.text).la
 
 /* ---------- speech out ---------- */
 async function say(text){
-  if(TTS){try{await TTS.stop().catch(()=>{});await TTS.speak({text,lang:'zh-TW',rate:+(prefs.rate||1),pitch:1,volume:1,category:'playback'});return}catch(e){}}
-  try{if('speechSynthesis' in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='zh-TW';u.rate=+(prefs.rate||1);speechSynthesis.speak(u)}}catch(e){}
+  if(TTS){try{await TTS.stop().catch(()=>{});const o={text,lang:'zh-TW',rate:+(prefs.rate||1),pitch:+(prefs.pitch||1),volume:1,category:'playback'};const vi=voices.findIndex(v=>v.voiceURI===prefs.voice);if(vi>=0){o.voice=vi;o.lang=voices[vi].lang}await TTS.speak(o);return}catch(e){}}
+  try{if('speechSynthesis' in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='zh-TW';u.rate=+(prefs.rate||1);u.pitch=+(prefs.pitch||1);const wv=speechSynthesis.getVoices().find(v=>v.voiceURI===prefs.voice);if(wv)u.voice=wv;speechSynthesis.speak(u)}}catch(e){}
 }
 function reply(me,ai,speak=true){
   if(me)chat.push({w:'me',t:me});chat.push({w:'ai',t:ai});cache();renderChat();
@@ -659,12 +673,20 @@ function beep(){
     [0,.35,.7].forEach(o=>{const os=audio.createOscillator(),g=audio.createGain();os.type='sine';os.frequency.value=880;g.gain.setValueAtTime(.0001,audio.currentTime+o);g.gain.exponentialRampToValueAtTime(.4,audio.currentTime+o+.03);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+o+.28);os.connect(g).connect(audio.destination);os.start(audio.currentTime+o);os.stop(audio.currentTime+o+.3)})}catch(e){}
   try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}
 }
+let ringAudio=null;
+function playSnd(k,loop){
+  try{if(ringAudio){ringAudio.pause();ringAudio=null}}catch(e){}
+  if(!k||k==='default'){beep();return}
+  try{ringAudio=new Audio('sounds/'+k+'.wav');ringAudio.loop=!!loop;ringAudio.play().catch(()=>beep())}catch(e){beep()}
+}
 function fire(t){
   ringing=t;$('alarmT').textContent=t.text;$('alarmM').textContent=label(t)+(t.urg===3?'・很急':'');$('alarm').classList.add('show');
-  beep();clearInterval(beepT);beepT=setInterval(beep,4000);
+  const k=t.urg===3?prefs.usnd:prefs.snd;clearInterval(beepT);
+  if(!k||k==='default'){beep();beepT=setInterval(beep,4000)}else{playSnd(k,false);beepT=setInterval(()=>playSnd(k,false),5000)}
+  try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}
   say('提醒你，該'+t.text.replace(/^該/,'')+'了。');
 }
-function stopRing(){clearInterval(beepT);$('alarm').classList.remove('show');ringing=null}
+function stopRing(){clearInterval(beepT);try{ringAudio&&ringAudio.pause()}catch(e){};$('alarm').classList.remove('show');ringing=null}
 function snooze(t,k){
   if(k==='tmr'){t.date=ymd(addDays(new Date(),1));t.snooze=null;t.fired=false}
   else{t.snooze=Date.now()+k*6e4;t.fired=false}
@@ -713,10 +735,32 @@ $('typeForm').addEventListener('submit',e=>{e.preventDefault();const v=$('typeIn
 $('readBtn').onclick=()=>{const m=brief('today');$('live').textContent=m;say(m)};
 
 /* ---------- settings + backup ---------- */
-$('setBtn').onclick=()=>{$('skinSel').value=prefs.skin||'peach';$('rateSel').value=String(prefs.rate||1);$('briefT').value=prefs.briefT||'08:00';$('briefOn').checked=!!prefs.briefOn;$('advOn').checked=!!prefs.adv;$('bakTxt').value='';$('set').classList.add('show')};
-$('setClose').onclick=()=>{prefs.rate=+$('rateSel').value;prefs.briefT=$('briefT').value||'08:00';prefs.briefOn=$('briefOn').checked;prefs.adv=$('advOn').checked;savePrefs();$('set').classList.remove('show');toast(prefs.briefOn?'每天 '+prefs.briefT+' 會有晨報':'設定已儲存')};
+function fillSettings(){
+  const opts=SOUNDS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');$('sndSel').innerHTML=opts;$('usndSel').innerHTML=opts;
+  $('sndSel').value=prefs.snd||'dingdong';$('usndSel').value=prefs.usnd||'alarm';
+  $('pitchIn').value=String(prefs.pitch||1);pitchLbl();
+  const vs=voiceList();$('voiceSel').innerHTML='<option value="">手機預設聲音</option>'+vs.map(v=>`<option value="${esc(v.uri)}">${esc(v.name)}</option>`).join('');
+  $('voiceSel').value=vs.some(v=>v.uri===prefs.voice)?prefs.voice:'';
+}
+function pitchLbl(){const v=+$('pitchIn').value;$('pitchV').textContent=v<0.85?'低沉溫柔':v<0.95?'稍低':v<=1.05?'正常':v<1.3?'稍高活潑':'可愛高音'}
+function voiceList(){
+  const place=l=>/TW|Hant/i.test(l)?'台灣':/HK|yue/i.test(l)?'香港':/CN|Hans/i.test(l)?'中國':'';
+  const zh=voices.filter(v=>/^(zh|cmn|yue)/i.test(v.lang||'')||/^(zh|cmn|yue)/i.test(v.voiceURI||''));
+  const cnt={};
+  return zh.sort((a,b)=>(place(b.lang)==='台灣')-(place(a.lang)==='台灣')).map(v=>{const p=place(v.lang)||'中文';cnt[p]=(cnt[p]||0)+1;
+    const net=v.localService===false||/network/i.test(v.voiceURI);return{uri:v.voiceURI,name:`${p}口音・聲音 ${cnt[p]}${net?'（需網路）':''}`}});
+}
+async function loadVoices(){
+  try{if(TTS){const r=await TTS.getSupportedVoices();voices=r.voices||[]}else if('speechSynthesis' in window){voices=speechSynthesis.getVoices().map(v=>({voiceURI:v.voiceURI,lang:v.lang,localService:v.localService}))}}catch(e){}
+}
+loadVoices();if('speechSynthesis' in window&&!TTS)speechSynthesis.onvoiceschanged=loadVoices;
+$('pitchIn').oninput=pitchLbl;
+$('ttsTry').onclick=()=>{prefs.voice=$('voiceSel').value;prefs.pitch=+$('pitchIn').value;prefs.rate=+$('rateSel').value;say('你好，我是語音待辦，今天也一起加油喔！')};
+$('sndTry').onclick=()=>playSnd($('sndSel').value,false);
+$('usndTry').onclick=()=>playSnd($('usndSel').value,false);
+$('setBtn').onclick=async()=>{await loadVoices();fillSettings();$('skinSel').value=prefs.skin||'peach';$('rateSel').value=String(prefs.rate||1);$('briefT').value=prefs.briefT||'08:00';$('briefOn').checked=!!prefs.briefOn;$('advOn').checked=!!prefs.adv;$('bakTxt').value='';$('set').classList.add('show')};
+$('setClose').onclick=()=>{try{ringAudio&&ringAudio.pause()}catch(e){};prefs.voice=$('voiceSel').value;prefs.pitch=+$('pitchIn').value;prefs.snd=$('sndSel').value;prefs.usnd=$('usndSel').value;prefs.rate=+$('rateSel').value;prefs.briefT=$('briefT').value||'08:00';prefs.briefOn=$('briefOn').checked;prefs.adv=$('advOn').checked;savePrefs();$('set').classList.remove('show');toast(prefs.briefOn?'每天 '+prefs.briefT+' 會有晨報':'設定已儲存')};
 $('skinSel').onchange=()=>{prefs.skin=$('skinSel').value;document.documentElement.dataset.skin=prefs.skin;savePrefs()};
-$('rateSel').onchange=()=>{prefs.rate=+$('rateSel').value;say('這是新的語速。')};
 const backup=()=>JSON.stringify({app:'voiceTodo',v:2,tasks,hist});
 $('bakCopy').onclick=async()=>{const v=backup();$('bakTxt').value=v;
   try{await navigator.clipboard.writeText(v)}catch(e){$('bakTxt').select();document.execCommand('copy')}toast('已複製，請貼到記事本保存')};
@@ -760,15 +804,15 @@ async function doPlan(){
     const push=(id,at,title,body,ch,extra)=>{if(at&&at.getTime()>now)list.push({id,title,body,schedule:{at,allowWhileIdle:true},channelId:ch,actionTypeId:extra.tid?'todo':undefined,extra,autoCancel:true})};
     tasks.forEach(t=>{
       const at=remindAt(t);if(!at)return;
-      const urgent=t.urg===3,ch=urgent?'urgent':'remind';
+      const urgent=t.urg===3,ch=urgent?'u_'+(prefs.usnd||'alarm'):'r_'+(prefs.snd||'dingdong');
       const body=label(t)+(urgent?'・很急':'')+(t.time||t.snooze?'':'（今天要做）');
       push(nid(t.id),at,'⏰ '+t.text,body,ch,{tid:t.id,kind:'main'});
       if(urgent&&(t.time||t.snooze)){
         [3,6].forEach(m=>push(nid(t.id+'#f'+m),new Date(at.getTime()+m*6e4),'⏰ 還沒處理：'+t.text,'很急，按「完成了」或「延後」就不會再響',ch,{tid:t.id,kind:'follow'}));
         if(prefs.adv){
-          push(nid(t.id+'#a30'),new Date(at.getTime()-30*6e4),'🔔 30 分鐘後：'+t.text,label(t)+'・很急','remind',{tid:t.id,kind:'adv'});
+          push(nid(t.id+'#a30'),new Date(at.getTime()-30*6e4),'🔔 30 分鐘後：'+t.text,label(t)+'・很急','r_'+(prefs.snd||'dingdong'),{tid:t.id,kind:'adv'});
           const ev=startOf(at);ev.setDate(ev.getDate()-1);ev.setHours(21,0,0,0);
-          push(nid(t.id+'#eve'),ev,'🔔 明天要：'+t.text,label(t)+'・很急','remind',{tid:t.id,kind:'adv'});
+          push(nid(t.id+'#eve'),ev,'🔔 明天要：'+t.text,label(t)+'・很急','r_'+(prefs.snd||'dingdong'),{tid:t.id,kind:'adv'});
         }
       }
     });
@@ -788,8 +832,12 @@ async function doPlan(){
 }
 let launchMic=false;
 if(LN){
-  LN.createChannel({id:'remind',name:'待辦提醒',description:'到時間提醒你待辦事項',importance:5,visibility:1,vibration:true,lights:true,lightColor:'#E8412C'}).catch(()=>{});
-  LN.createChannel({id:'urgent',name:'很急的待辦（鬧鐘聲）',description:'很急的事用鬧鐘聲提醒，會再響幾次',importance:5,visibility:1,vibration:true,sound:'alarm.wav',lights:true,lightColor:'#E8412C'}).catch(()=>{});
+  SOUNDS.forEach(([k,n])=>{
+    const snd=k==='default'?undefined:k+'.wav',nm=n.replace(/^\S+\s/,'');
+    LN.createChannel({id:'r_'+k,name:'待辦提醒・'+nm,description:'一般待辦到時間的提醒',importance:5,visibility:1,vibration:true,sound:snd,lights:true,lightColor:'#E8412C'}).catch(()=>{});
+    LN.createChannel({id:'u_'+k,name:'很急提醒・'+nm,description:'很急的待辦，沒處理會再響',importance:5,visibility:1,vibration:true,sound:snd,lights:true,lightColor:'#E8412C'}).catch(()=>{});
+  });
+  ['remind','urgent'].forEach(id=>LN.deleteChannel({id}).catch(()=>{}));
   LN.createChannel({id:'brief',name:'每日晨報',description:'每天早上告訴你今天要做的事',importance:4,visibility:1,vibration:false}).catch(()=>{});
   LN.registerActionTypes({types:[{id:'todo',actions:[{id:'done',title:'完成了'},{id:'s10',title:'10 分鐘後'},{id:'s60',title:'1 小時後'}]}]}).catch(()=>{});
   LN.addListener('localNotificationReceived',n=>{
