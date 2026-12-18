@@ -715,7 +715,7 @@ let ringAudio=null;
 function playSnd(k,loop){
   try{if(ringAudio){ringAudio.pause();ringAudio=null}}catch(e){}
   if(!k||k==='default'){beep();return}
-  try{ringAudio=new Audio('sounds/'+k+'.wav');ringAudio.loop=!!loop;ringAudio.play().catch(()=>beep())}catch(e){beep()}
+  try{ringAudio=new Audio(k+'.wav');ringAudio.loop=!!loop;ringAudio.play().catch(()=>beep())}catch(e){beep()}
 }
 function fire(t){
   ringing=t;$('alarmT').textContent=t.text;$('alarmM').textContent=label(t)+(t.urg===3?'・很急':'');$('alarm').classList.add('show');
@@ -849,18 +849,19 @@ async function doPlan(){
     const pend=await LN.getPending();
     if(pend.notifications.length)await LN.cancel({notifications:pend.notifications.map(n=>({id:n.id}))});
     const now=Date.now()+5000,list=[];
-    const push=(id,at,title,body,ch,extra)=>{if(at&&at.getTime()>now)list.push({id,title,body,schedule:{at,allowWhileIdle:true},channelId:ch,actionTypeId:extra.tid?'todo':undefined,extra,autoCancel:true})};
+    const sndOf=k=>k&&k!=='default'?{sound:k+'.wav'}:{};
+    const push=(id,at,title,body,snd,extra)=>{if(at&&at.getTime()>now)list.push({id,title,body,schedule:{at,allowWhileIdle:true},...sndOf(snd),actionTypeId:extra.tid?'todo':undefined,extra,autoCancel:true})};
     tasks.forEach(t=>{
       const at=remindAt(t);if(!at)return;
-      const urgent=t.urg===3,ch=urgent?'u_'+(prefs.usnd||'alarm'):'r_'+(prefs.snd||'dingdong');
+      const urgent=t.urg===3,ch=urgent?(prefs.usnd||'alarm'):(prefs.snd||'dingdong');
       const body=label(t)+(urgent?'・很急':'')+(t.time||t.snooze?'':'（今天要做）');
       push(nid(t.id),at,'⏰ '+t.text,body,ch,{tid:t.id,kind:'main'});
       if(urgent&&(t.time||t.snooze)){
         [3,6].forEach(m=>push(nid(t.id+'#f'+m),new Date(at.getTime()+m*6e4),'⏰ 還沒處理：'+t.text,'很急，按「完成了」或「延後」就不會再響',ch,{tid:t.id,kind:'follow'}));
         if(prefs.adv){
-          push(nid(t.id+'#a30'),new Date(at.getTime()-30*6e4),'🔔 30 分鐘後：'+t.text,label(t)+'・很急','r_'+(prefs.snd||'dingdong'),{tid:t.id,kind:'adv'});
+          push(nid(t.id+'#a30'),new Date(at.getTime()-30*6e4),'🔔 30 分鐘後：'+t.text,label(t)+'・很急',(prefs.snd||'dingdong'),{tid:t.id,kind:'adv'});
           const ev=startOf(at);ev.setDate(ev.getDate()-1);ev.setHours(21,0,0,0);
-          push(nid(t.id+'#eve'),ev,'🔔 明天要：'+t.text,label(t)+'・很急','r_'+(prefs.snd||'dingdong'),{tid:t.id,kind:'adv'});
+          push(nid(t.id+'#eve'),ev,'🔔 明天要：'+t.text,label(t)+'・很急',(prefs.snd||'dingdong'),{tid:t.id,kind:'adv'});
         }
       }
     });
