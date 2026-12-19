@@ -167,6 +167,13 @@ nav{top:0;padding-top:calc(10px + var(--sat))!important;margin-top:calc(-1 * var
 main{padding-bottom:calc(230px + var(--sab))!important}
 .live{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:8px 14px;box-shadow:0 4px 14px rgba(0,0,0,.08);max-height:5.2em;overflow:hidden;transition:opacity .4s}
 .live:empty,.live.gone{opacity:0;pointer-events:none}
+.ideabar{display:flex;gap:8px;margin:8px 0 12px}
+.ideabar input{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;background:var(--card);color:inherit;min-height:44px}
+.idea{background:var(--card);border-radius:16px;padding:10px 12px;margin:0 0 10px}
+.idea time{display:block;font-size:12px;color:var(--soft);margin-bottom:4px}
+.idea textarea{width:100%;box-sizing:border-box;border:0;background:transparent;font:inherit;color:inherit;resize:vertical;padding:0}
+.ideaact{display:flex;gap:8px;margin-top:6px}
+.ideaact button{border:0;border-radius:999px;padding:6px 12px;min-height:36px;background:var(--line);font-weight:700;color:inherit}
 </style>
 </head>
 <body>
@@ -184,11 +191,13 @@ main{padding-bottom:calc(230px + var(--sab))!important}
   <button role="tab" id="tabList" aria-selected="true">待辦</button>
   <button role="tab" id="tabCal" aria-selected="false">月曆</button>
   <button role="tab" id="tabChat" aria-selected="false">對話</button>
+  <button role="tab" id="tabIdea" aria-selected="false">💡 靈感</button>
 </nav>
 <main class="wrap">
   <section id="viewList"><div class="chips" id="chips"></div><div id="listBody"></div></section>
   <section id="viewCal" hidden></section>
   <section id="viewChat" class="chat" hidden></section>
+  <section id="viewIdea" hidden></section>
   <p class="note" id="store">資料存在這支手機上。</p>
 </main>
 <div class="dock"><div class="wrap">
@@ -699,10 +708,11 @@ $('eDel').onclick=()=>{if(editing)remove(editing);$('edit').classList.remove('sh
 
 /* ---------- tabs ---------- */
 function tab(w){
-  [['List','tabList'],['Cal','tabCal'],['Chat','tabChat']].forEach(([v,b])=>{$(b).setAttribute('aria-selected',v===w);$('view'+v).hidden=v!==w});
-  if(w==='Chat')renderChat();if(w==='Cal')renderCal();
+  curTab=w;
+  [['List','tabList'],['Cal','tabCal'],['Chat','tabChat'],['Idea','tabIdea']].forEach(([v,b])=>{$(b).setAttribute('aria-selected',v===w);$('view'+v).hidden=v!==w});
+  if(w==='Chat')renderChat();if(w==='Cal')renderCal();if(w==='Idea')listIdeas();
 }
-$('tabList').onclick=()=>tab('List');$('tabCal').onclick=()=>tab('Cal');$('tabChat').onclick=()=>tab('Chat');
+$('tabList').onclick=()=>tab('List');$('tabCal').onclick=()=>tab('Cal');$('tabChat').onclick=()=>tab('Chat');$('tabIdea').onclick=()=>tab('Idea');
 
 /* ---------- reminders (in app) ---------- */
 let ringing=null,beepT=null;
@@ -742,6 +752,51 @@ function tick(){
 }
 setInterval(tick,20000);
 
+/* ---------- 💡 靈感（獨立儲存，不進待辦、不排優先、不提醒） ---------- */
+const IK='voiceTodo.ideas';
+let curTab='List',ideaQ='';
+let ideas=(()=>{try{return JSON.parse(localStorage.getItem(IK)||'[]')}catch(e){return[]}})();
+function saveIdeas(){try{localStorage.setItem(IK,JSON.stringify(ideas))}catch(e){toast('儲存失敗，請確認手機空間')}}
+function addIdea(text){
+  const t=String(text||'').trim();if(!t)return;
+  ideas.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),text:t,at:Date.now()});
+  saveIdeas();if(curTab==='Idea')listIdeas();$('live').textContent='已記下靈感 💡';
+}
+function fmtIdeaTime(ms){const d=new Date(ms),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}
+function listIdeas(){
+  const q=ideaQ.trim().toLowerCase();
+  const rows=ideas.filter(i=>!q||i.text.toLowerCase().includes(q));
+  $('ideaList').innerHTML=rows.length?rows.map(i=>`<div class="idea" data-id="${esc(i.id)}"><time>${fmtIdeaTime(i.at)}</time><textarea rows="2" aria-label="靈感內容">${esc(i.text)}</textarea><div class="ideaact"><button data-a="say">🔊 唸出來</button><button data-a="del">🗑️ 刪除</button></div></div>`).join('')
+    :`<p class="note">${ideas.length?'找不到符合的靈感':'還沒有靈感。按下面的麥克風，把腦中的想法說出來吧 ✨'}</p>`;
+}
+function ideaById(el){const c=el.closest('.idea');return c&&ideas.find(i=>i.id===c.dataset.id)}
+async function exportIdeas(){
+  const txt=ideas.map(i=>`[${fmtIdeaTime(i.at)}]\n${i.text}`).join('\n\n')||'（沒有靈感）';
+  try{if(navigator.share){await navigator.share({title:'靈感',text:txt});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(txt);toast('已複製，可貼到記事本或備忘錄');return}catch(e){}
+  const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
+  let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();toast(ok?'已複製，可貼到記事本或備忘錄':'無法複製，請稍後再試');
+}
+function buildIdeas(){
+  $('viewIdea').innerHTML=`<p class="sum">💡 靈感只存在這裡，不會變成待辦，也不會排優先或提醒。按下面的麥克風說一句就記下。</p>
+    <div class="ideabar"><input id="ideaQ" type="search" placeholder="搜尋靈感" autocomplete="off"><button class="pill ghost" id="ideaExp">📤 匯出</button></div>
+    <div id="ideaList"></div>`;
+  $('ideaQ').oninput=e=>{ideaQ=e.target.value;listIdeas()};
+  $('ideaExp').onclick=exportIdeas;
+  $('ideaList').addEventListener('click',e=>{
+    const b=e.target.closest('button[data-a]');if(!b)return;const it=ideaById(b);if(!it)return;
+    if(b.dataset.a==='say')say(it.text);
+    else if(b.dataset.a==='del'&&confirm('刪除這則靈感？')){ideas=ideas.filter(i=>i!==it);saveIdeas();listIdeas()}
+  });
+  $('ideaList').addEventListener('change',e=>{
+    if(e.target.tagName!=='TEXTAREA')return;const it=ideaById(e.target);if(!it)return;
+    const v=e.target.value.trim();
+    if(!v){ideas=ideas.filter(i=>i!==it);saveIdeas();listIdeas();return}
+    it.text=v;saveIdeas();
+  });
+}
+buildIdeas();
+
 /* ---------- voice in ---------- */
 let listening=false,partial='',pressAt=0,srPoll=null,srFin=null;
 function setMic(on){listening=on;$('mic').classList.toggle('on',on);$('mic').setAttribute('aria-label',on?'停止':'點一下說話')}
@@ -764,12 +819,12 @@ async function micDown(){
 }
 function finishMic(wait){
   clearInterval(srPoll);srPoll=null;clearTimeout(srFin);
-  srFin=setTimeout(()=>{if(!listening)return;setMic(false);const said=partial.trim();partial='';if(said)handle(said);else $('live').textContent='沒聽到聲音，請再按一次麥克風';},wait);
+  srFin=setTimeout(()=>{if(!listening)return;setMic(false);const said=partial.trim();partial='';if(said){if(curTab==='Idea')addIdea(said);else handle(said)}else $('live').textContent='沒聽到聲音，請再按一次麥克風';},wait);
 }
 async function stopMic(){if(SR&&listening){try{await SR.stop()}catch(e){}finishMic(1200)}}
 if(SR){SR.addListener('partialResults',d=>{const m=d&&d.matches&&d.matches[0];if(m){partial=m;$('live').textContent=m;if(srFin&&listening)finishMic(700)}})}
 $('mic').addEventListener('click',e=>{e.preventDefault();micDown()});
-$('typeForm').addEventListener('submit',e=>{e.preventDefault();const v=$('typeIn').value;$('typeIn').value='';handle(v)});
+$('typeForm').addEventListener('submit',e=>{e.preventDefault();const v=$('typeIn').value;$('typeIn').value='';if(curTab==='Idea')addIdea(v);else handle(v)});
 $('readBtn').onclick=()=>{const m=brief('today');$('live').textContent=m;say(m)};
 
 /* ---------- settings + backup ---------- */
